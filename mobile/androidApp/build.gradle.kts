@@ -147,14 +147,14 @@ dependencies {
     implementation(libs.koin.compose)
 
     // HRD-602: Firebase Crashlytics for crash/ANR monitoring
-    implementation(platform("com.google.firebase:firebase-bom:33.14.0"))
-    implementation("com.google.firebase:firebase-crashlytics-ktx")
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-crashlytics")
 
     // HRD-606: Firebase Analytics for beta funnel/retention instrumentation
-    implementation("com.google.firebase:firebase-analytics-ktx")
+    implementation("com.google.firebase:firebase-analytics")
 
     // NTF-502: Firebase Cloud Messaging for push delivery (token + foreground/background handling)
-    implementation("com.google.firebase:firebase-messaging-ktx")
+    implementation("com.google.firebase:firebase-messaging")
 
     // HRD-305: Compose UI testing for accessibility regression checks
     androidTestImplementation(platform(libs.compose.bom))
