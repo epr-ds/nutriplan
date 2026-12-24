@@ -19,6 +19,7 @@ import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.utils.io.errors.IOException
 import kotlinx.serialization.json.Json
@@ -119,6 +120,12 @@ object HttpClientFactory {
             if (authRepository != null) {
                 val refresher = BearerTokenRefresher(authRepository)
                 install(Auth) {
+                    // Auth endpoints (login/register/refresh/logout) must never carry a bearer
+                    // token nor trigger the refresh-and-retry loop on a 401.
+                    reAuthorizeOnResponse { response ->
+                        response.status == HttpStatusCode.Unauthorized &&
+                            !response.call.request.url.encodedPath.startsWith("/identity/v1/auth/")
+                    }
                     bearer {
                         loadTokens {
                             BearerTokens(
