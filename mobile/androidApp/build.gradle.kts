@@ -34,7 +34,11 @@ val googleServerClientId: String = providers.gradleProperty("googleServerClientI
 
 android {
     namespace = "com.nutriplan.android"
-    compileSdk = libs.versions.androidCompileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.androidCompileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.androidCompileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.nutriplan.android"
