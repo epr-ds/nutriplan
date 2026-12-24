@@ -13,7 +13,11 @@ kotlin {
     // the KMP library plugin replaces androidTarget {} and the android {} block.
     androidLibrary {
         namespace = "com.nutriplan.shared"
-        compileSdk = libs.versions.androidCompileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.androidCompileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.androidCompileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.androidMinSdk.get().toInt()
 
         compilerOptions {
