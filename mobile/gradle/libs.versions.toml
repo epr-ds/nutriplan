@@ -12,7 +12,7 @@ ktorMock = "2.3.12"
 koinTest = "4.2.2"
 sqldelight = "2.4.1"
 
-androidxCoreKtx = "1.19.1"
+androidxCoreKtx = "1.20.0"
 androidxActivityCompose = "1.13.0"
 androidxLifecycle = "2.11.0"
 androidxLifecycleProcess = "2.11.0"
