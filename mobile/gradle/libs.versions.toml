@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.5.0"
-agp = "9.5.0"
+agp = "9.5.3"
 coroutines = "1.11.0"
 serialization = "1.13.0"
 ktor = "2.3.12"
