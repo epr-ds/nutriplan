@@ -250,7 +250,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
       - name: Link shared iOS framework
@@ -270,7 +270,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
       - name: Planning journey on the iOS simulator
@@ -296,7 +296,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
       - name: AI journey on the iOS simulator
@@ -322,7 +322,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
-          distribution: temurin
+          distribution: microsoft
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
 
