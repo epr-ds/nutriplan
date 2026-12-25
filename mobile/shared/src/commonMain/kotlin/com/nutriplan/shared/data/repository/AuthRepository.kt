@@ -9,7 +9,6 @@ import com.nutriplan.shared.data.model.RegisterRequest
 import com.nutriplan.shared.data.network.ApiException
 import com.nutriplan.shared.data.network.HttpClientProvider
 import io.ktor.client.call.body
-import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -117,7 +116,6 @@ class InMemoryAuthRepository(
             val client = HttpClientProvider.client
             val response = client.post("/identity/v1/auth/register") {
                 setBody(request)
-                attributes.put(Auth.AuthCircuitBreaker, Unit)
             }
             if (response.status == HttpStatusCode.Created || response.status == HttpStatusCode.OK) {
                 response.body<AuthResponse>().also { updateTokens(it.accessToken, it.refreshToken) }
@@ -135,7 +133,6 @@ class InMemoryAuthRepository(
             val client = HttpClientProvider.client
             val response = client.post("/identity/v1/auth/login") {
                 setBody(request)
-                attributes.put(Auth.AuthCircuitBreaker, Unit)
             }
             if (response.status == HttpStatusCode.OK) {
                 response.body<AuthResponse>().also { updateTokens(it.accessToken, it.refreshToken) }
@@ -153,7 +150,6 @@ class InMemoryAuthRepository(
             val client = HttpClientProvider.client
             val response = client.post("/identity/v1/auth/oauth/$provider") {
                 setBody(request)
-                attributes.put(Auth.AuthCircuitBreaker, Unit)
             }
             if (response.status == HttpStatusCode.OK) {
                 response.body<AuthResponse>().also { updateTokens(it.accessToken, it.refreshToken) }
@@ -170,7 +166,6 @@ class InMemoryAuthRepository(
         val client = HttpClientProvider.client
         val response = client.post("/identity/v1/auth/refresh") {
             setBody(RefreshRequest(refreshToken))
-            attributes.put(Auth.AuthCircuitBreaker, Unit)
         }
         if (response.status != HttpStatusCode.OK) {
             throw ApiException.HttpError(
@@ -188,7 +183,6 @@ class InMemoryAuthRepository(
             val client = HttpClientProvider.client
             val response = client.post("/identity/v1/auth/logout") {
                 setBody(RefreshRequest(refreshToken))
-                attributes.put(Auth.AuthCircuitBreaker, Unit)
             }
             if (response.status != HttpStatusCode.NoContent && response.status != HttpStatusCode.OK) {
                 throw ApiException.HttpError(
