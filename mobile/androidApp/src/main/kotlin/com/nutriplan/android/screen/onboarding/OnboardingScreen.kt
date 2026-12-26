@@ -6,6 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,7 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.NutriPlanButton
-import com.nutriplan.android.ui.theme.NutriPlanTheme
+import com.nutriplan.android.component.TonalIconBadge
 
 /**
  * Onboarding screen with multi-step flow.
@@ -77,7 +81,10 @@ fun OnboardingScreen(
                 )
                 Box(
                     modifier = Modifier
-                        .size(if (index == pagerState.currentPage) 8.dp else 6.dp)
+                        .size(
+                            width = if (index == pagerState.currentPage) 24.dp else 8.dp,
+                            height = 8.dp,
+                        )
                         .clip(CircleShape)
                         .background(
                             if (index == pagerState.currentPage) 
@@ -143,16 +150,17 @@ private fun WelcomeContent() {
         verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxSize()
     ) {
-        // F15: Add content description for emoji; F20: Use defaultMinSize instead of fixed size (WCAG 1.4.4)
+        // F15: Add content description for illustration; F20: Use defaultMinSize instead of fixed size (WCAG 1.4.4)
         Box(
             modifier = Modifier
-                .defaultMinSize(minWidth = 120.dp, minHeight = 120.dp)
+                .defaultMinSize(minWidth = 132.dp, minHeight = 132.dp)
                 .semantics { contentDescription = illustrationDescription },
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "🥗",
-                textAlign = TextAlign.Center
+            TonalIconBadge(
+                icon = Icons.Outlined.RestaurantMenu,
+                size = 128.dp,
+                iconSize = 60.dp,
             )
         }
         
@@ -187,16 +195,17 @@ private fun MealPlansContent() {
         verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxSize()
     ) {
-        // F15: Add content description for emoji; F20: Use defaultMinSize instead of fixed size (WCAG 1.4.4)
+        // F15: Add content description for illustration; F20: Use defaultMinSize instead of fixed size (WCAG 1.4.4)
         Box(
             modifier = Modifier
-                .defaultMinSize(minWidth = 120.dp, minHeight = 120.dp)
+                .defaultMinSize(minWidth = 132.dp, minHeight = 132.dp)
                 .semantics { contentDescription = illustrationDescription },
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "📋",
-                textAlign = TextAlign.Center
+            TonalIconBadge(
+                icon = Icons.Outlined.CalendarMonth,
+                size = 128.dp,
+                iconSize = 60.dp,
             )
         }
         
@@ -231,16 +240,17 @@ private fun TrackingContent() {
         verticalArrangement = Arrangement.Center,
         modifier = Modifier.fillMaxSize()
     ) {
-        // F15: Add content description for emoji; F20: Use defaultMinSize instead of fixed size (WCAG 1.4.4)
+        // F15: Add content description for illustration; F20: Use defaultMinSize instead of fixed size (WCAG 1.4.4)
         Box(
             modifier = Modifier
-                .defaultMinSize(minWidth = 120.dp, minHeight = 120.dp)
+                .defaultMinSize(minWidth = 132.dp, minHeight = 132.dp)
                 .semantics { contentDescription = illustrationDescription },
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "📊",
-                textAlign = TextAlign.Center
+            TonalIconBadge(
+                icon = Icons.Outlined.Insights,
+                size = 128.dp,
+                iconSize = 60.dp,
             )
         }
         

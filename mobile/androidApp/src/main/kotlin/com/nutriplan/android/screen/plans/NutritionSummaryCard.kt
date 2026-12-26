@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -53,8 +54,11 @@ fun NutritionSummaryCard(summary: NutritionSummaryUi, modifier: Modifier = Modif
         modifier = modifier
             .fillMaxWidth()
             .testTag(NutritionSummaryTestTags.CARD),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Column {
                 Text(
                     text = stringResource(R.string.nutrition_title),
@@ -104,11 +108,11 @@ private fun CaloriesRing(row: NutrientRow) {
             CircularProgressIndicator(
                 progress = { row.barFraction ?: 0f },
                 modifier = Modifier
-                    .size(72.dp)
+                    .size(84.dp)
                     .testTag(NutritionSummaryTestTags.RING),
                 color = color,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                strokeWidth = 8.dp,
+                strokeWidth = 9.dp,
             )
             row.percentOfTarget?.let {
                 Text(

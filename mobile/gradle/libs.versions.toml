@@ -20,6 +20,7 @@ composeBom = "2026.12.00"
 credentials = "1.3.0"
 googleid = "1.2.1"
 coil = "2.7.0"
+shimmer = "1.5.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
 androidxTestExtJunit = "1.2.1"
@@ -55,6 +56,9 @@ googleid = { module = "com.google.android.libraries.identity.googleid:googleid",
 
 # IDN-606: remote avatar rendering
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coil" }
+
+# Open-source (Apache-2.0) shimmer animation for loading skeletons
+compose-shimmer = { module = "com.valentinilk.shimmer:compose-shimmer", version.ref = "shimmer" }
 
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-ui = { module = "androidx.compose.ui:ui" }

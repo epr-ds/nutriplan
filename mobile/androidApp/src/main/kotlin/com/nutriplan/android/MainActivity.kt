@@ -237,6 +237,7 @@ class MainNavigationScreens(
             onNavigateToMealPlans = { onNavigate(Route.MealPlanList) },
             onNavigateToNotifications = { onNavigate(Route.NotificationCenter) },
             unreadCount = unreadCount,
+            onNavigateToProfile = { onNavigate(Route.Profile) },
         )
     }
 

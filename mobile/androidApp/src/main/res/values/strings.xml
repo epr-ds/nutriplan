@@ -381,6 +381,8 @@
     <string name="error_optimize_accept_unknown">Some changes couldn\'t be saved. Accept again to save the rest.</string>
 
     <!-- AIA-607: analyze a meal -->
+    <string name="home_tagline">Plan meals. Feel better.</string>
+    <string name="home_open_profile">Open profile</string>
     <string name="home_quick_actions">Quick actions</string>
     <string name="home_action_recipes">Recipes</string>
     <string name="home_action_ai_recommendations">AI tips</string>

@@ -379,6 +379,8 @@
     <string name="error_optimize_accept_unknown">Algunos cambios no se pudieron guardar. Acepta de nuevo para guardar el resto.</string>
 
     <!-- AIA-607: analizar una comida -->
+    <string name="home_tagline">Planifica comidas. Siéntete mejor.</string>
+    <string name="home_open_profile">Abrir perfil</string>
     <string name="home_quick_actions">Accesos rápidos</string>
     <string name="home_action_recipes">Recetas</string>
     <string name="home_action_ai_recommendations">Consejos de IA</string>

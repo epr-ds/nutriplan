@@ -1,71 +1,116 @@
 package com.nutriplan.android.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 /**
  * NutriPlan light color palette.
+ *
+ * A fresh, garden-inspired Material 3 scheme: leafy greens for primary actions, teal for
+ * secondary accents and warm amber for tertiary highlights. All text/surface pairs meet WCAG AA.
  */
-private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFF2E7D32),       // Green 800
+internal val LightColorScheme = lightColorScheme(
+    primary = Color(0xFF1F6F3F),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFA5D6A7),
-    secondary = Color(0xFF006978),      // Teal 800
+    primaryContainer = Color(0xFFC8F2D4),
+    onPrimaryContainer = Color(0xFF00210F),
+    inversePrimary = Color(0xFF8AD6A0),
+    secondary = Color(0xFF006B5F),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFF80CBC4),
-    tertiary = Color(0xFFF57C00),       // Orange 800
+    secondaryContainer = Color(0xFFB2F0E6),
+    onSecondaryContainer = Color(0xFF00201C),
+    tertiary = Color(0xFF8A5200),
     onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFCC80),
-    background = Color(0xFFF9F9F9),
-    onBackground = Color(0xFF1B1B1B),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF1B1B1B),
-    surfaceVariant = Color(0xFFF5F5F5),
-    error = Color(0xFFD32F2F),
+    tertiaryContainer = Color(0xFFFFDDB5),
+    onTertiaryContainer = Color(0xFF2C1600),
+    background = Color(0xFFF7FAF5),
+    onBackground = Color(0xFF171D17),
+    surface = Color(0xFFFCFDF7),
+    onSurface = Color(0xFF171D17),
+    surfaceVariant = Color(0xFFDDE5DA),
+    onSurfaceVariant = Color(0xFF41493F),
+    surfaceTint = Color(0xFF1F6F3F),
+    inverseSurface = Color(0xFF2C322B),
+    inverseOnSurface = Color(0xFFEEF2EA),
+    error = Color(0xFFB3261E),
     onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDAD5),
+    onErrorContainer = Color(0xFF410001),
+    outline = Color(0xFF71796E),
+    outlineVariant = Color(0xFFC1C9BD),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFFFCFDF7),
+    surfaceDim = Color(0xFFD8DBD5),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF1F4EE),
+    surfaceContainer = Color(0xFFEBEFE8),
+    surfaceContainerHigh = Color(0xFFE5E9E2),
+    surfaceContainerHighest = Color(0xFFDFE3DC),
+    primaryFixed = Color(0xFFC8F2D4),
+    primaryFixedDim = Color(0xFF8AD6A0),
+    onPrimaryFixed = Color(0xFF00210F),
+    onPrimaryFixedVariant = Color(0xFF00522B),
+    secondaryFixed = Color(0xFFB2F0E6),
+    secondaryFixedDim = Color(0xFF96D2C8),
+    onSecondaryFixed = Color(0xFF00201C),
+    onSecondaryFixedVariant = Color(0xFF004F47),
+    tertiaryFixed = Color(0xFFFFDDB5),
+    tertiaryFixedDim = Color(0xFFFFB86B),
+    onTertiaryFixed = Color(0xFF2C1600),
+    onTertiaryFixedVariant = Color(0xFF6A3C00),
 )
 
 /**
  * NutriPlan dark color palette.
  */
-private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFF81C784),        // Green 400
-    onPrimary = Color(0xFF000000),
-    primaryContainer = Color(0xFF2E7D32),
-    secondary = Color(0xFF4DB6AC),      // Teal 400
-    onSecondary = Color(0xFF000000),
-    secondaryContainer = Color(0xFF006978),
-    tertiary = Color(0xFFFFB74D),       // Orange 400
-    onTertiary = Color(0xFF000000),
-    tertiaryContainer = Color(0xFFE65100),
-    background = Color(0xFF121212),
-    onBackground = Color(0xFFE0E0E0),
-    surface = Color(0xFF1E1E1E),
-    onSurface = Color(0xFFE0E0E0),
-    surfaceVariant = Color(0xFF2C2C2C),
-    error = Color(0xFFEF5350),
-    onError = Color(0xFF000000),
+internal val DarkColorScheme = darkColorScheme(
+    primary = Color(0xFF8AD6A0),
+    onPrimary = Color(0xFF00391B),
+    primaryContainer = Color(0xFF00522B),
+    onPrimaryContainer = Color(0xFFC8F2D4),
+    inversePrimary = Color(0xFF1F6F3F),
+    secondary = Color(0xFF96D2C8),
+    onSecondary = Color(0xFF003731),
+    secondaryContainer = Color(0xFF004F47),
+    onSecondaryContainer = Color(0xFFB2F0E6),
+    tertiary = Color(0xFFFFB86B),
+    onTertiary = Color(0xFF4A2800),
+    tertiaryContainer = Color(0xFF6A3C00),
+    onTertiaryContainer = Color(0xFFFFDDB5),
+    background = Color(0xFF111411),
+    onBackground = Color(0xFFE1E4DD),
+    surface = Color(0xFF111411),
+    onSurface = Color(0xFFE1E4DD),
+    surfaceVariant = Color(0xFF41493F),
+    onSurfaceVariant = Color(0xFFC1C9BD),
+    surfaceTint = Color(0xFF8AD6A0),
+    inverseSurface = Color(0xFFE1E4DD),
+    inverseOnSurface = Color(0xFF2C322B),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    outline = Color(0xFF8B9387),
+    outlineVariant = Color(0xFF41493F),
+    scrim = Color(0xFF000000),
+    surfaceBright = Color(0xFF373A36),
+    surfaceDim = Color(0xFF111411),
+    surfaceContainerLowest = Color(0xFF0C0F0C),
+    surfaceContainerLow = Color(0xFF191C19),
+    surfaceContainer = Color(0xFF1D201D),
+    surfaceContainerHigh = Color(0xFF272B27),
+    surfaceContainerHighest = Color(0xFF323632),
+    primaryFixed = Color(0xFFC8F2D4),
+    primaryFixedDim = Color(0xFF8AD6A0),
+    onPrimaryFixed = Color(0xFF00210F),
+    onPrimaryFixedVariant = Color(0xFF00522B),
+    secondaryFixed = Color(0xFFB2F0E6),
+    secondaryFixedDim = Color(0xFF96D2C8),
+    onSecondaryFixed = Color(0xFF00201C),
+    onSecondaryFixedVariant = Color(0xFF004F47),
+    tertiaryFixed = Color(0xFFFFDDB5),
+    tertiaryFixedDim = Color(0xFFFFB86B),
+    onTertiaryFixed = Color(0xFF2C1600),
+    onTertiaryFixedVariant = Color(0xFF6A3C00),
 )
-
-/**
- * Apply the NutriPlan theme.
- *
- * Uses dark mode if the system is in dark theme.
- */
-@Composable
-fun NutriPlanTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit,
-) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = NutriPlanTypography,
-        content = content,
-    )
-}
