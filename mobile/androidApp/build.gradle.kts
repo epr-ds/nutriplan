@@ -136,6 +136,8 @@ dependencies {
 
     // IDN-606: load the remote avatar
     implementation(libs.coil.compose)
+    // Open-source shimmer effect for loading skeletons
+    implementation(libs.compose.shimmer)
     implementation(libs.androidx.work.runtime.ktx)
 
     implementation(platform(libs.compose.bom))

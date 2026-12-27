@@ -1,23 +1,32 @@
 package com.nutriplan.android.component
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.height
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.RestaurantMenu
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.focusable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -26,10 +35,12 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
-import com.nutriplan.android.ui.theme.NutriPlanTheme
 
 /**
  * Primary button component for the app.
@@ -52,7 +63,11 @@ fun NutriPlanButton(
             }
             .focusable(),
         enabled = isEnabled && !isLoading,
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
+        elevation = ButtonDefaults.buttonElevation(
+            defaultElevation = 1.dp,
+            pressedElevation = 0.dp,
+        ),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             // F5: Raised from 0.38f to 0.48f for WCAG AA non-text contrast ≥3:1
@@ -104,11 +119,11 @@ fun NutriPlanTextField(
             }
             .focusable()
             .fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.small,
         isError = isError,
         singleLine = true
     )
-    
+
     if (isError && errorMessage.isNotEmpty()) {
         // F27: live region so the error is announced when it appears (WCAG 3.3.1, 4.1.3)
         Text(
@@ -118,6 +133,35 @@ fun NutriPlanTextField(
             modifier = Modifier
                 .padding(start = 16.dp, top = 4.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite }
+        )
+    }
+}
+
+/**
+ * A compact tonal badge for an icon, used to give screens a friendlier visual anchor.
+ * Set [contentDescription] only when the icon itself carries meaning.
+ */
+@Composable
+fun TonalIconBadge(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    size: Dp = 48.dp,
+    iconSize: Dp = 24.dp,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .background(containerColor, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = contentColor,
+            modifier = Modifier.size(iconSize),
         )
     }
 }
@@ -141,26 +185,39 @@ fun EmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        TonalIconBadge(
+            icon = Icons.Outlined.RestaurantMenu,
+            size = 72.dp,
+            iconSize = 34.dp,
+        )
+
+        Spacer(modifier = Modifier.height(20.dp))
+
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
         )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
+
+        Spacer(modifier = Modifier.height(12.dp))
+
         Text(
             text = description,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            textAlign = TextAlign.Center
         )
-        
+
         actionLabel?.let { label ->
             Spacer(modifier = Modifier.height(24.dp))
             onAction?.let { action ->
                 // F26: Add accessible hint for empty state action button
-                TextButton(onClick = action, modifier = Modifier.semantics { contentDescription = "$label — tap to create a new meal plan" }) {
+                Button(
+                    onClick = action,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.semantics { contentDescription = "$label — tap to create a new meal plan" },
+                ) {
                     Text(label)
                 }
             }
@@ -187,36 +244,40 @@ fun ErrorState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = "⚠️",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.error
+        TonalIconBadge(
+            icon = Icons.Outlined.ErrorOutline,
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            size = 72.dp,
+            iconSize = 34.dp,
         )
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
+
+        Spacer(modifier = Modifier.height(20.dp))
+
         Text(
             text = "Something went wrong",
             style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
         )
-        
+
         Spacer(modifier = Modifier.height(8.dp))
-        
+
         Text(
             text = message,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             // NTF-606: the error is a live region so screen readers announce it when it appears.
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        
+
         Spacer(modifier = Modifier.height(24.dp))
-        
-        TextButton(
+
+        Button(
             onClick = onRetry,
-            modifier = Modifier.semantics { contentDescription = "$actionLabel — tap to retry" }
+            shape = MaterialTheme.shapes.small,
+            modifier = Modifier.semantics { contentDescription = "$actionLabel — tap to retry" },
         ) {
             Text(actionLabel)
         }

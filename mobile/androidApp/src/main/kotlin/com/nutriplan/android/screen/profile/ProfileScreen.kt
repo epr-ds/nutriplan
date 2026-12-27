@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -17,11 +18,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.nutriplan.android.R
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.shared.profile.ProfileViewModel
 import kotlinx.coroutines.launch
@@ -55,9 +58,15 @@ fun ProfileScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Profile") },
+                title = {
+                    Text(
+                        text = "Profile",
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onLogout) {
                         Icon(
@@ -65,7 +74,10 @@ fun ProfileScreen(
                             contentDescription = "Logout"
                         )
                     }
-                }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
             )
         }
     ) { paddingValues ->
@@ -100,16 +112,20 @@ fun ProfileScreen(
                         .fillMaxSize()
                         .padding(paddingValues),
                     contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     // User profile card
                     item {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = MaterialTheme.shapes.medium
+                            shape = MaterialTheme.shapes.large,
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surface,
+                            ),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                         ) {
                             Column(
-                                modifier = Modifier.padding(16.dp)
+                                modifier = Modifier.padding(20.dp)
                             ) {
                                 Row(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -129,14 +145,14 @@ fun ProfileScreen(
                                         Text(
                                             text = state.profile?.email ?: "",
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
 
-                                Spacer(modifier = Modifier.height(16.dp))
+                                Spacer(modifier = Modifier.height(20.dp))
 
-                                Divider()
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -158,7 +174,8 @@ fun ProfileScreen(
                         Text(
                             text = "Settings",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
                         )
                     }
 
@@ -176,14 +193,15 @@ fun ProfileScreen(
                     }
 
                     item {
-                        Spacer(modifier = Modifier.height(32.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
                         // Logout button
                         Button(
                             onClick = onLogout,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp),
+                                .height(52.dp),
+                            shape = MaterialTheme.shapes.small,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.error
                             )
@@ -192,7 +210,7 @@ fun ProfileScreen(
                             Icon(
                                 Icons.Default.Logout,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimary,
+                                tint = MaterialTheme.colorScheme.onError,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -214,10 +232,10 @@ fun ProfileScreen(
 private fun ProfileAvatar(avatarUrl: String?) {
     Box(
         modifier = Modifier
-            .size(64.dp)
+            .size(72.dp)
             .background(
-                MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                MaterialTheme.shapes.large
+                MaterialTheme.colorScheme.primaryContainer,
+                CircleShape
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -225,8 +243,8 @@ private fun ProfileAvatar(avatarUrl: String?) {
             Icon(
                 Icons.Default.Person,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(32.dp)
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(36.dp)
             )
         } else {
             AsyncImage(
@@ -235,7 +253,7 @@ private fun ProfileAvatar(avatarUrl: String?) {
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(MaterialTheme.shapes.large)
+                    .clip(CircleShape)
             )
         }
     }
@@ -262,7 +280,7 @@ private fun StatItem(label: String, value: String) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -287,24 +305,27 @@ private fun MenuItemCard(item: MenuItem) {
             // F10: Add accessible name for screen readers (WCAG 4.1.2)
             .semantics { contentDescription = item.label }
             .clickable(onClick = item.onClick),
-        shape = MaterialTheme.shapes.medium
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(14.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    item.icon,
-                    contentDescription = item.label,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp)
+                TonalIconBadge(
+                    icon = item.icon,
+                    size = 40.dp,
+                    iconSize = 20.dp,
                 )
                 Text(
                     text = item.label,
@@ -317,7 +338,7 @@ private fun MenuItemCard(item: MenuItem) {
             Icon(
                 Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )
         }

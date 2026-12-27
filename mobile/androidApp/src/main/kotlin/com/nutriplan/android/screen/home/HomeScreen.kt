@@ -3,31 +3,42 @@
 package com.nutriplan.android.screen.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.stringResource
 import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
 import com.nutriplan.android.component.ErrorState
-import com.nutriplan.android.ui.theme.NutriPlanTheme
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.messageRes
 import com.nutriplan.android.i18n.planStatusLabelRes
 import com.nutriplan.android.screen.plans.formatPlanDay
 import com.nutriplan.shared.data.model.MealPlanSummary
 import com.nutriplan.shared.planning.MealPlanListViewModel
+import com.valentinilk.shimmer.shimmer
 import kotlinx.coroutines.launch
 
 /**
@@ -43,6 +54,7 @@ fun HomeScreen(
     onNavigateToAnalyzeMeal: () -> Unit = {},
     onNavigateToNotifications: () -> Unit = {},
     unreadCount: Int = 0,
+    onNavigateToProfile: () -> Unit = {},
 ) {
     // DPL-501: Home shows the same plans as the full list, from the shared view-model.
     val viewModel = koinInject<MealPlanListViewModel>()
@@ -60,38 +72,66 @@ fun HomeScreen(
     val retryAction: () -> Unit = { scope.launch { viewModel.load() } }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { 
-                    Text(
-                        "NutriPlan",
-                        color = MaterialTheme.colorScheme.onPrimary
-                    ) 
+                title = {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        TonalIconBadge(
+                            icon = Icons.Outlined.Eco,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            size = 38.dp,
+                            iconSize = 21.dp,
+                        )
+                        Column {
+                            Text(
+                                text = stringResource(R.string.app_name),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(R.string.home_tagline),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 actions = {
                     // NTF-506: the entry point to the in-app notification center, with an unread badge.
                     IconButton(onClick = onNavigateToNotifications) {
-                        Box(
-                            modifier = Modifier.size(40.dp),
-                            contentAlignment = Alignment.TopEnd,
+                        BadgedBox(
+                            badge = {
+                                if (unreadCount > 0) {
+                                    Badge {
+                                        Text(text = if (unreadCount > 99) "99+" else unreadCount.toString())
+                                    }
+                                }
+                            },
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Notifications,
+                                imageVector = Icons.Outlined.Notifications,
                                 contentDescription = stringResource(R.string.notification_center_title),
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(28.dp),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(26.dp),
                             )
-                            if (unreadCount > 0) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .background(MaterialTheme.colorScheme.error, CircleShape),
-                                )
-                            }
                         }
+                    }
+                    IconButton(onClick = onNavigateToProfile) {
+                        Icon(
+                            imageVector = Icons.Outlined.Person,
+                            contentDescription = stringResource(R.string.home_open_profile),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(26.dp),
+                        )
                     }
                 },
             )
@@ -99,31 +139,26 @@ fun HomeScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToCreateMealPlan,
-                containerColor = MaterialTheme.colorScheme.primary
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = MaterialTheme.shapes.large,
             ) {
                 Icon(
                     Icons.Default.Add,
                     contentDescription = "Create Meal Plan",
-                    tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }
     ) { paddingValues ->
         if (isLoading) {
-            Box(
+            HomeLoadingSkeleton(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentAlignment = Alignment.Center
-            ) {
-                // F24: Add contextual accessibility label for loading spinner
-                Box(modifier = Modifier.semantics { contentDescription = "Loading meal plans" }) {
-                    CircularProgressIndicator()
-                }
-            }
+            )
         } else if (errorMessage != null) {
             ErrorState(
-                message = errorMessage!!,
+                message = errorMessage,
                 onRetry = retryAction,
                 modifier = Modifier
                     .fillMaxSize()
@@ -142,19 +177,23 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                item(key = "hero") {
+                    HomeHeroCard()
+                }
+
                 items(mealPlans, key = { it.id }) { plan ->
                     MealPlanCard(
                         mealPlan = plan,
                         onClick = { onNavigateToMealPlanDetail(plan.id) }
                     )
                 }
-                
+
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    
+                    Spacer(modifier = Modifier.height(4.dp))
+
                     // Quick actions
                     Text(
                         text = stringResource(R.string.home_quick_actions),
@@ -162,34 +201,34 @@ fun HomeScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     // Two per row, so the labels fit on a phone.
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         QuickActionCard(
-                            icon = Icons.Default.CalendarMonth,
+                            icon = Icons.Outlined.CalendarMonth,
                             label = stringResource(R.string.meal_plans_all),
                             onClick = onNavigateToMealPlans,
                             modifier = Modifier.weight(1f)
                         )
 
                         QuickActionCard(
-                            icon = Icons.Default.Search,
+                            icon = Icons.Outlined.Search,
                             label = stringResource(R.string.home_action_recipes),
                             onClick = onNavigateToRecipeSearch,
                             modifier = Modifier.weight(1f)
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         QuickActionCard(
-                            icon = Icons.Default.AutoAwesome,
+                            icon = Icons.Outlined.AutoAwesome,
                             label = stringResource(R.string.home_action_ai_recommendations),
                             onClick = onNavigateToAiRecommendations,
                             modifier = Modifier.weight(1f)
@@ -197,12 +236,100 @@ fun HomeScreen(
 
                         // AIA-607: describe a meal and get its nutrition and warnings.
                         QuickActionCard(
-                            icon = Icons.Default.Restaurant,
+                            icon = Icons.Outlined.Restaurant,
                             label = stringResource(R.string.home_action_analyze_meal),
                             onClick = onNavigateToAnalyzeMeal,
                             modifier = Modifier.weight(1f)
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+/** A warm, tonal welcome card above the plan list. */
+@Composable
+private fun HomeHeroCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.meal_plans_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.home_tagline),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            TonalIconBadge(
+                icon = Icons.Outlined.AutoAwesome,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                size = 56.dp,
+                iconSize = 28.dp,
+            )
+        }
+    }
+}
+
+/** Shimmering placeholder cards while the first page of plans loads. */
+@Composable
+private fun HomeLoadingSkeleton(modifier: Modifier = Modifier) {
+    val bone = MaterialTheme.colorScheme.surfaceVariant
+    Column(
+        modifier = modifier
+            .padding(16.dp)
+            .semantics {
+                contentDescription = "Loading meal plans"
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            }
+            .shimmer(),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        repeat(3) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(140.dp)
+                            .height(20.dp)
+                            .background(bone, MaterialTheme.shapes.small),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.72f)
+                            .height(14.dp)
+                            .background(bone, MaterialTheme.shapes.small),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .width(72.dp)
+                            .height(24.dp)
+                            .background(bone, MaterialTheme.shapes.small),
+                    )
                 }
             }
         }
@@ -229,31 +356,50 @@ fun MealPlanCard(
             // F11: Add accessible name for screen readers (WCAG 4.1.2)
             .semantics { contentDescription = "${mealPlan.name}, $dates, $status" }
             .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.medium
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(18.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top,
+            ) {
+                TonalIconBadge(
+                    icon = Icons.Outlined.CalendarMonth,
+                    size = 44.dp,
+                    iconSize = 22.dp,
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ) {
+                    Text(
+                        text = status,
+                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
             Text(
                 text = mealPlan.name,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            
-            Spacer(modifier = Modifier.height(8.dp))
-            
+
+            Spacer(modifier = Modifier.height(6.dp))
+
             Text(
                 text = dates,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = status,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -264,7 +410,7 @@ fun MealPlanCard(
  */
 @Composable
 fun QuickActionCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -274,24 +420,25 @@ fun QuickActionCard(
             // F12: Add accessible name for screen readers (WCAG 4.1.2)
             // F19: Use defaultMinSize instead of fixed height to prevent text clipping at large dynamic type (WCAG 1.4.4)
             .semantics { contentDescription = label }
-            .defaultMinSize(minHeight = 80.dp)
+            .defaultMinSize(minHeight = 88.dp)
             .clickable(onClick = onClick),
-        shape = MaterialTheme.shapes.medium
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                icon,
-                contentDescription = label,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
+            TonalIconBadge(
+                icon = icon,
+                size = 42.dp,
+                iconSize = 22.dp,
             )
-            
+
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyMedium,

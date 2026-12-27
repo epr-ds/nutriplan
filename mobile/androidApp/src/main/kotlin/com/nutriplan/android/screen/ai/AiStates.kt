@@ -1,10 +1,5 @@
 package com.nutriplan.android.screen.ai
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +22,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -40,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.shared.ai.AiLoadingStage
+import com.valentinilk.shimmer.shimmer
 import kotlinx.coroutines.delay
 
 /** Test tags for the shared AI loading and error states (AIA-606). */
@@ -88,12 +83,6 @@ fun AiLoadingSkeleton(
             AiLoadingStage.VERY_SLOW -> R.string.ai_loading_very_slow
         },
     )
-    val pulse by rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.8f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 800), RepeatMode.Reverse),
-        label = "skeleton-alpha",
-    )
     Column(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier
@@ -112,7 +101,7 @@ fun AiLoadingSkeleton(
                 .semantics { liveRegion = LiveRegionMode.Polite },
         )
         repeat(cards) {
-            SkeletonCard(Modifier.alpha(pulse))
+            SkeletonCard(Modifier.shimmer())
         }
     }
 }
@@ -127,10 +116,11 @@ private fun SkeletonCard(modifier: Modifier) {
             .fillMaxWidth()
             .testTag(AiStateTestTags.SKELETON)
             // Decorative: the block around it is labelled.
-            .clearAndSetSemantics {},
+            .clearAndSetSemantics {}
+            .then(modifier),
     ) {
         Row(
-            modifier = modifier.padding(12.dp),
+            modifier = Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(Modifier.size(72.dp).background(shade, MaterialTheme.shapes.medium))
