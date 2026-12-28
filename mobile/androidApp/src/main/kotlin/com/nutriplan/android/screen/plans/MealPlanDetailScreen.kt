@@ -17,9 +17,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +29,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.ShimmerLoadingList
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.mealTypeLabelRes
 import com.nutriplan.android.i18n.messageRes
@@ -182,6 +187,10 @@ fun MealPlanDetailScreenContent(
                         }
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { paddingValues ->
@@ -190,14 +199,10 @@ fun MealPlanDetailScreenContent(
             .padding(paddingValues)
 
         when {
-            state.isLoading && plan == null -> Box(
+            state.isLoading && plan == null -> ShimmerLoadingList(
+                description = loadingDescription,
                 modifier = content.testTag(MealPlanDetailTestTags.LOADING),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.semantics { contentDescription = loadingDescription },
-                )
-            }
+            )
 
             error != null && plan == null -> ErrorState(
                 message = stringResource(error.messageRes(hasSavedPlan = false)),
@@ -303,6 +308,7 @@ private fun PlanDetailList(
             item(key = "add") {
                 Button(
                     onClick = onAddMeal,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(MealPlanDetailTestTags.ADD_MEAL),
@@ -320,21 +326,44 @@ private fun PlanDetailList(
 
 @Composable
 private fun PlanSummary(plan: MealPlan) {
-
-    Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
-        Text(
-            text = stringResource(
-                R.string.plan_detail_dates,
-                formatPlanDay(plan.startDate),
-                formatPlanDay(plan.endDate),
-            ),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-            text = stringResource(R.string.plan_detail_target_calories, plan.dailyCalorieTarget),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+                .semantics(mergeDescendants = true) {},
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TonalIconBadge(
+                icon = Icons.Outlined.CalendarMonth,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                size = 44.dp,
+                iconSize = 22.dp,
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(
+                        R.string.plan_detail_dates,
+                        formatPlanDay(plan.startDate),
+                        formatPlanDay(plan.endDate),
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(R.string.plan_detail_target_calories, plan.dailyCalorieTarget),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
     }
 }
 
@@ -379,30 +408,37 @@ private fun SectionLabel(section: MealSection) {
 @Composable
 private fun FailedAddNotice(failed: PendingMeal, onDismiss: () -> Unit) {
     val name = failed.recipe.name.ifBlank { failed.recipeId }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(MealPlanDetailTestTags.FAILED_ADD)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
     ) {
-        Text(
-            text = stringResource(R.string.pending_meal_failed_title, name),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.error,
-        )
-        failed.failure?.let {
-            Text(
-                text = stringResource(it.messageRes()),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        val dismissLabel = stringResource(R.string.cd_pending_meal_dismiss, name)
-        TextButton(
-            onClick = onDismiss,
-            modifier = Modifier.semantics { contentDescription = dismissLabel },
+        Column(
+            modifier = Modifier
+                .padding(14.dp)
+                .testTag(MealPlanDetailTestTags.FAILED_ADD)
+                .semantics { liveRegion = LiveRegionMode.Polite },
         ) {
-            Text(stringResource(R.string.pending_meal_dismiss))
+            Text(
+                text = stringResource(R.string.pending_meal_failed_title, name),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            failed.failure?.let {
+                Text(
+                    text = stringResource(it.messageRes()),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            val dismissLabel = stringResource(R.string.cd_pending_meal_dismiss, name)
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.semantics { contentDescription = dismissLabel },
+            ) {
+                Text(stringResource(R.string.pending_meal_dismiss))
+            }
         }
     }
 }
@@ -419,18 +455,27 @@ private fun FailedChangeNotice(failed: PendingChange, onDismiss: () -> Unit) {
         mealType,
     )
     val dismissLabel = stringResource(R.string.cd_pending_change_dismiss, mealType)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(MealPlanDetailTestTags.FAILED_CHANGE)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        ),
     ) {
-        Text(text = title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
-        failed.failure?.let {
-            Text(text = stringResource(it.messageRes()), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-        }
-        TextButton(onClick = onDismiss, modifier = Modifier.semantics { contentDescription = dismissLabel }) {
-            Text(stringResource(R.string.pending_meal_dismiss))
+        Column(
+            modifier = Modifier
+                .padding(14.dp)
+                .testTag(MealPlanDetailTestTags.FAILED_CHANGE)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall)
+            failed.failure?.let {
+                Text(text = stringResource(it.messageRes()), style = MaterialTheme.typography.bodyMedium)
+            }
+            TextButton(onClick = onDismiss, modifier = Modifier.semantics { contentDescription = dismissLabel }) {
+                Text(stringResource(R.string.pending_meal_dismiss))
+            }
         }
     }
 }
@@ -441,51 +486,68 @@ private fun MealCard(meal: PlanMeal, onClick: () -> Unit) {
         onClick = onClick,
         // A meal that has not reached the server yet has nothing to edit.
         enabled = !meal.isPending,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(MealPlanDetailTestTags.MEAL_CARD)
             .semantics(mergeDescendants = true) {},
     ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            // Plan reads do not include the recipe, so only a freshly added meal has a name.
-            Text(
-                text = meal.recipe?.name ?: stringResource(R.string.plan_detail_meal_unnamed),
-                style = MaterialTheme.typography.titleSmall,
+        Row(
+            modifier = Modifier.padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            TonalIconBadge(
+                icon = Icons.Outlined.RestaurantMenu,
+                size = 40.dp,
+                iconSize = 20.dp,
             )
-            if (meal.isWaitingToSync) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                // Plan reads do not include the recipe, so only a freshly added meal has a name.
                 Text(
-                    text = stringResource(R.string.plan_detail_meal_pending),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.tertiary,
-                    modifier = Modifier.testTag(MealPlanDetailTestTags.PENDING_LABEL),
+                    text = meal.recipe?.name ?: stringResource(R.string.plan_detail_meal_unnamed),
+                    style = MaterialTheme.typography.titleSmall,
                 )
-            }
-            val servings = stringResource(R.string.plan_detail_meal_servings, formatQuantity(meal.servings))
-            val calories = meal.nutritionalInfo?.calories?.let { stringResource(R.string.plan_detail_meal_calories, it) }
-            Text(
-                text = listOfNotNull(servings, calories).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val info = meal.nutritionalInfo
-            val macros = listOfNotNull(
-                info?.protein?.let { stringResource(R.string.plan_detail_meal_protein, formatQuantity(it)) },
-                info?.carbs?.let { stringResource(R.string.plan_detail_meal_carbs, formatQuantity(it)) },
-                info?.fat?.let { stringResource(R.string.plan_detail_meal_fat, formatQuantity(it)) },
-            )
-            meal.satisfactionLevel?.let {
+                if (meal.isWaitingToSync) {
+                    Text(
+                        text = stringResource(R.string.plan_detail_meal_pending),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.testTag(MealPlanDetailTestTags.PENDING_LABEL),
+                    )
+                }
+                val servings = stringResource(R.string.plan_detail_meal_servings, formatQuantity(meal.servings))
+                val calories = meal.nutritionalInfo?.calories?.let { stringResource(R.string.plan_detail_meal_calories, it) }
                 Text(
-                    text = stringResource(R.string.plan_detail_meal_rated, it),
+                    text = listOfNotNull(servings, calories).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-            if (macros.isNotEmpty()) {
-                Text(
-                    text = macros.joinToString(" · "),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                val info = meal.nutritionalInfo
+                val macros = listOfNotNull(
+                    info?.protein?.let { stringResource(R.string.plan_detail_meal_protein, formatQuantity(it)) },
+                    info?.carbs?.let { stringResource(R.string.plan_detail_meal_carbs, formatQuantity(it)) },
+                    info?.fat?.let { stringResource(R.string.plan_detail_meal_fat, formatQuantity(it)) },
                 )
+                meal.satisfactionLevel?.let {
+                    Text(
+                        text = stringResource(R.string.plan_detail_meal_rated, it),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (macros.isNotEmpty()) {
+                    Text(
+                        text = macros.joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

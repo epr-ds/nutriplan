@@ -28,8 +28,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +66,8 @@ import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
 import com.nutriplan.android.component.ErrorState
 import com.nutriplan.android.component.NutriPlanButton
+import com.nutriplan.android.component.ShimmerLoadingList
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.messageRes
 import com.nutriplan.android.push.PushPermissionManager
@@ -106,19 +109,22 @@ fun NotificationsPermissionScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = Icons.Default.Notifications,
+        TonalIconBadge(
+            icon = Icons.Default.Notifications,
             contentDescription = stringResource(R.string.notification_center_title),
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(48.dp),
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            size = 72.dp,
+            iconSize = 34.dp,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Text(
             text = stringResource(R.string.notification_permission_title),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -167,19 +173,22 @@ fun NotificationsPermissionDeniedScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(
-            imageVector = Icons.Default.Notifications,
+        TonalIconBadge(
+            icon = Icons.Default.Notifications,
             contentDescription = stringResource(R.string.notification_center_title),
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(48.dp),
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            size = 72.dp,
+            iconSize = 34.dp,
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         Text(
             text = stringResource(R.string.notification_permission_title),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -289,7 +298,8 @@ fun NotificationsScreenContent(
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
             )
         },
@@ -299,14 +309,10 @@ fun NotificationsScreenContent(
             .padding(paddingValues)
 
         when {
-            state.isLoading && notifications.isEmpty() -> Box(
+            state.isLoading && notifications.isEmpty() -> ShimmerLoadingList(
+                description = loadingDescription,
                 modifier = content.testTag(NotificationsTestTags.LOADING),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.semantics { contentDescription = loadingDescription },
-                )
-            }
+            )
 
             error != null && notifications.isEmpty() -> ErrorState(
                 message = stringResource(error.messageRes()),
@@ -363,27 +369,48 @@ private fun NotificationCard(
             .semantics { contentDescription = "${notification.title}, ${notification.body}" }
             .clickable(onClick = onClick),
         shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
+        Row(
+            modifier = Modifier.padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
         ) {
-            Text(
-                text = notification.title ?: "",
-                style = MaterialTheme.typography.titleMedium,
-                color = if (notification.isRead) {
+            TonalIconBadge(
+                icon = if (notification.isRead) Icons.Outlined.Notifications else Icons.Default.Notifications,
+                containerColor = if (notification.isRead) {
+                    MaterialTheme.colorScheme.surfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.secondaryContainer
+                },
+                contentColor = if (notification.isRead) {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 } else {
-                    MaterialTheme.colorScheme.onSurface
+                    MaterialTheme.colorScheme.onSecondaryContainer
                 },
+                size = 40.dp,
+                iconSize = 20.dp,
             )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = notification.title ?: "",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (notification.isRead) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
 
-            Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
 
-            Text(
-                text = notification.body ?: "",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+                Text(
+                    text = notification.body ?: "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
@@ -466,7 +493,8 @@ fun NotificationsPreferencesScreenContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
             )
         },
@@ -477,65 +505,87 @@ fun NotificationsPreferencesScreenContent(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            PreferenceToggleRow(
-                label = stringResource(R.string.notification_preferences_push),
-                checked = preferences?.pushEnabled ?: false,
-                onCheckedChange = onPushEnabled,
-            )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    PreferenceToggleRow(
+                        label = stringResource(R.string.notification_preferences_push),
+                        checked = preferences?.pushEnabled ?: false,
+                        onCheckedChange = onPushEnabled,
+                    )
 
-            PreferenceToggleRow(
-                label = stringResource(R.string.notification_preferences_meal_reminders),
-                checked = preferences?.mealReminders ?: false,
-                enabled = preferences?.pushEnabled ?: false,
-                onCheckedChange = onMealRemindersEnabled,
-            )
+                    PreferenceToggleRow(
+                        label = stringResource(R.string.notification_preferences_meal_reminders),
+                        checked = preferences?.mealReminders ?: false,
+                        enabled = preferences?.pushEnabled ?: false,
+                        onCheckedChange = onMealRemindersEnabled,
+                    )
 
-            PreferenceToggleRow(
-                label = stringResource(R.string.notification_preferences_order_updates),
-                checked = preferences?.orderUpdates ?: false,
-                enabled = preferences?.pushEnabled ?: false,
-                onCheckedChange = onOrderUpdatesEnabled,
-            )
+                    PreferenceToggleRow(
+                        label = stringResource(R.string.notification_preferences_order_updates),
+                        checked = preferences?.orderUpdates ?: false,
+                        enabled = preferences?.pushEnabled ?: false,
+                        onCheckedChange = onOrderUpdatesEnabled,
+                    )
 
-            PreferenceToggleRow(
-                label = stringResource(R.string.notification_preferences_promotions),
-                checked = preferences?.promotions ?: false,
-                enabled = preferences?.pushEnabled ?: false,
-                onCheckedChange = onPromotionsEnabled,
-            )
+                    PreferenceToggleRow(
+                        label = stringResource(R.string.notification_preferences_promotions),
+                        checked = preferences?.promotions ?: false,
+                        enabled = preferences?.pushEnabled ?: false,
+                        onCheckedChange = onPromotionsEnabled,
+                    )
 
-            PreferenceToggleRow(
-                label = stringResource(R.string.notification_preferences_email),
-                checked = preferences?.emailEnabled ?: false,
-                onCheckedChange = onEmailEnabled,
-            )
+                    PreferenceToggleRow(
+                        label = stringResource(R.string.notification_preferences_email),
+                        checked = preferences?.emailEnabled ?: false,
+                        onCheckedChange = onEmailEnabled,
+                    )
+                }
+            }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.notification_preferences_quiet_hours),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
 
-            Text(
-                text = stringResource(R.string.notification_preferences_quiet_hours),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+                    QuietHoursTimeField(
+                        label = stringResource(R.string.notification_preferences_quiet_hours_start),
+                        value = preferences?.quietHoursStart,
+                        onCommit = { start ->
+                            // The other slot is preserved: only the edited one is committed as the new value.
+                            onQuietHoursChange(start, preferences?.quietHoursEnd)
+                        },
+                    )
 
-            QuietHoursTimeField(
-                label = stringResource(R.string.notification_preferences_quiet_hours_start),
-                value = preferences?.quietHoursStart,
-                onCommit = { start ->
-                    // The other slot is preserved: only the edited one is committed as the new value.
-                    onQuietHoursChange(start, preferences?.quietHoursEnd)
-                },
-            )
-
-            QuietHoursTimeField(
-                label = stringResource(R.string.notification_preferences_quiet_hours_end),
-                value = preferences?.quietHoursEnd,
-                onCommit = { end ->
-                    onQuietHoursChange(preferences?.quietHoursStart, end)
-                },
-            )
+                    QuietHoursTimeField(
+                        label = stringResource(R.string.notification_preferences_quiet_hours_end),
+                        value = preferences?.quietHoursEnd,
+                        onCommit = { end ->
+                            onQuietHoursChange(preferences?.quietHoursStart, end)
+                        },
+                    )
+                }
+            }
         }
     }
 }
@@ -595,6 +645,7 @@ private fun QuietHoursTimeField(
         },
         label = { Text(label) },
         singleLine = true,
+        shape = MaterialTheme.shapes.small,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
     )
 }

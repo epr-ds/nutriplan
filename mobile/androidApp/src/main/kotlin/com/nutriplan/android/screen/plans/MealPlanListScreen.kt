@@ -3,30 +3,30 @@
 package com.nutriplan.android.screen.plans
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.ShimmerLoadingList
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.messageRes
 import com.nutriplan.android.screen.home.MealPlanCard
@@ -110,6 +111,7 @@ fun MealPlanListScreenContent(
     val loadingDescription = stringResource(R.string.cd_meal_plans_loading)
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -128,11 +130,18 @@ fun MealPlanListScreenContent(
                         }
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
         floatingActionButton = {
             if (!isPicking) FloatingActionButton(
                 onClick = onCreatePlan,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                shape = MaterialTheme.shapes.large,
                 modifier = Modifier.testTag(MealPlanListTestTags.CREATE),
             ) {
                 Icon(Icons.Default.Add, contentDescription = stringResource(R.string.cd_meal_plans_create))
@@ -144,14 +153,10 @@ fun MealPlanListScreenContent(
             .padding(paddingValues)
 
         when {
-            state.isLoading && plans.isEmpty() -> Box(
+            state.isLoading && plans.isEmpty() -> ShimmerLoadingList(
+                description = loadingDescription,
                 modifier = content.testTag(MealPlanListTestTags.LOADING),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.semantics { contentDescription = loadingDescription },
-                )
-            }
+            )
 
             error != null && plans.isEmpty() -> ErrorState(
                 message = stringResource(error.messageRes(hasSavedPlans = false)),
@@ -190,14 +195,21 @@ fun MealPlanListScreenContent(
                 ) {
                     if (error != null) {
                         item(key = "error") {
-                            Text(
-                                text = stringResource(error.messageRes(hasSavedPlans = true)),
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier
-                                    .testTag(MealPlanListTestTags.ERROR_BANNER)
-                                    .semantics { liveRegion = LiveRegionMode.Polite },
-                            )
+                            Surface(
+                                shape = MaterialTheme.shapes.medium,
+                                color = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    text = stringResource(error.messageRes(hasSavedPlans = true)),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier
+                                        .padding(14.dp)
+                                        .testTag(MealPlanListTestTags.ERROR_BANNER)
+                                        .semantics { liveRegion = LiveRegionMode.Polite },
+                                )
+                            }
                         }
                     }
                     items(plans, key = { it.id }) { plan ->

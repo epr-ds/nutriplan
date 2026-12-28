@@ -18,8 +18,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -50,6 +52,8 @@ import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.ShimmerLoadingList
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.formatMnx
 import com.nutriplan.android.i18n.ordersMessageRes
@@ -123,6 +127,7 @@ fun OrderListScreenContent(
 ) {
     val loadingDescription = stringResource(R.string.cd_orders_loading)
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -133,18 +138,20 @@ fun OrderListScreenContent(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_meal_plans_back))
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { padding ->
         val loadError = state.loadError
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
-                state.isLoading && state.orders.isEmpty() -> Box(
+                state.isLoading && state.orders.isEmpty() -> ShimmerLoadingList(
+                    description = loadingDescription,
                     modifier = Modifier.fillMaxSize().testTag(OrderListTestTags.LOADING),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = loadingDescription })
-                }
+                )
                 loadError != null && state.orders.isEmpty() -> ErrorState(
                     message = stringResource(loadError.ordersMessageRes()),
                     onRetry = onRetry,
@@ -241,21 +248,33 @@ private fun OrderCard(order: Order, canReorder: Boolean, onClick: () -> Unit, on
             .fillMaxWidth()
             .testTag(OrderListTestTags.ORDER_CARD)
             .clickable(role = Role.Button, onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                StatusChip(order.status)
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TonalIconBadge(
+                    icon = Icons.Outlined.ShoppingBag,
+                    size = 44.dp,
+                    iconSize = 22.dp,
+                )
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        StatusChip(order.status)
+                    }
+                    val delivery = order.deliveryDate?.let { date ->
+                        stringResource(R.string.orders_delivery_on, formatPlanDay(date), order.deliveryTimeSlot.orEmpty())
+                    }
+                    Text(
+                        text = listOfNotNull(order.fulfillmentType?.let { stringResource(fulfillmentLabelRes(it)) }, delivery)
+                            .joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            val delivery = order.deliveryDate?.let { date ->
-                stringResource(R.string.orders_delivery_on, formatPlanDay(date), order.deliveryTimeSlot.orEmpty())
-            }
-            Text(
-                text = listOfNotNull(order.fulfillmentType?.let { stringResource(fulfillmentLabelRes(it)) }, delivery)
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             itemsSummary(order)?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

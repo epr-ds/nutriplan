@@ -6,9 +6,9 @@
 package com.nutriplan.android.screen.plans
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,9 +19,12 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -30,9 +33,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,6 +61,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.ShimmerLoadingList
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.mealTypeLabelRes
 import com.nutriplan.android.i18n.messageRes
@@ -133,6 +140,7 @@ fun EditMealScreenContent(
     val busy = state.isSaving || state.isRemoving
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -149,6 +157,10 @@ fun EditMealScreenContent(
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { paddingValues ->
@@ -163,29 +175,59 @@ fun EditMealScreenContent(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Column(modifier = Modifier.semantics(mergeDescendants = true) {}) {
-                    Text(
-                        text = mealTypeLabelRes(meal.mealType)?.let { stringResource(it) } ?: meal.mealType,
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    meal.nutritionalInfo?.calories?.let {
-                        Text(
-                            text = stringResource(R.string.plan_detail_meal_calories, it),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .semantics(mergeDescendants = true) {},
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TonalIconBadge(
+                            icon = Icons.Outlined.RestaurantMenu,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            size = 44.dp,
+                            iconSize = 22.dp,
                         )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = mealTypeLabelRes(meal.mealType)?.let { stringResource(it) } ?: meal.mealType,
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            meal.nutritionalInfo?.calories?.let {
+                                Text(
+                                    text = stringResource(R.string.plan_detail_meal_calories, it),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
                     }
                 }
 
                 state.error?.let { error ->
-                    Text(
-                        text = stringResource(error.messageRes()),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .testTag(EditMealTestTags.ERROR_BANNER)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(error.messageRes()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .padding(14.dp)
+                                .testTag(EditMealTestTags.ERROR_BANNER)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
                 }
 
                 OutlinedTextField(
@@ -196,6 +238,7 @@ fun EditMealScreenContent(
                     singleLine = true,
                     isError = state.servingsError != null,
                     supportingText = state.servingsError?.let { error -> { Text(stringResource(error.messageRes())) } },
+                    shape = MaterialTheme.shapes.small,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -217,6 +260,7 @@ fun EditMealScreenContent(
                 Button(
                     onClick = onSave,
                     enabled = !busy,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
@@ -237,6 +281,7 @@ fun EditMealScreenContent(
                 OutlinedButton(
                     onClick = { confirmRemove = true },
                     enabled = !busy,
+                    shape = MaterialTheme.shapes.small,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -256,14 +301,11 @@ fun EditMealScreenContent(
                 }
             }
 
-            state.isLoading -> Box(
+            state.isLoading -> ShimmerLoadingList(
+                description = loadingDescription,
                 modifier = content.testTag(EditMealTestTags.LOADING),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.semantics { contentDescription = loadingDescription },
-                )
-            }
+                count = 2,
+            )
 
             loadError != null -> ErrorState(
                 message = stringResource(loadError.messageRes()),

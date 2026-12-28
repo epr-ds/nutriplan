@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -103,6 +107,10 @@ internal fun OnboardingWizardContent(
     onSkip: () -> Unit,
     onFinish: () -> Unit,
 ) {
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -134,7 +142,9 @@ internal fun OnboardingWizardContent(
             progress = { state.progress },
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(MaterialTheme.shapes.small)
                 .semantics { contentDescription = progressDescription },
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -151,11 +161,20 @@ internal fun OnboardingWizardContent(
 
         state.error?.let { error ->
             Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(error.messageRes()),
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = stringResource(error.messageRes()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .padding(12.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -165,7 +184,10 @@ internal fun OnboardingWizardContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (!state.isFirstStep) {
-                OutlinedButton(onClick = onBack) {
+                OutlinedButton(
+                    onClick = onBack,
+                    shape = MaterialTheme.shapes.small,
+                ) {
                     Text(stringResource(R.string.onboarding_back))
                 }
                 Spacer(modifier = Modifier.width(16.dp))
@@ -183,6 +205,7 @@ internal fun OnboardingWizardContent(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -196,22 +219,46 @@ internal fun DietStep(answers: OnboardingAnswers, onChange: (OnboardingAnswers) 
         Spacer(modifier = Modifier.height(8.dp))
 
         OnboardingContent.dietTypes.forEach { option ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { contentDescription = option.label() },
+            val isSelected = answers.dietType == option.value
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isSelected) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    },
+                    contentColor = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 0.dp else 1.dp),
             ) {
-                RadioButton(
-                    selected = answers.dietType == option.value,
-                    onClick = { onChange(answers.copy(dietType = option.value)) },
-                )
-                Text(option.label())
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .semantics { contentDescription = option.label() },
+                ) {
+                    RadioButton(
+                        selected = isSelected,
+                        onClick = { onChange(answers.copy(dietType = option.value)) },
+                    )
+                    Text(option.label())
+                }
             }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-        Text(stringResource(R.string.onboarding_cuisines_title), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.onboarding_cuisines_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
         Spacer(modifier = Modifier.height(8.dp))
         OptionChips(
             options = OnboardingContent.cuisines,
@@ -239,7 +286,11 @@ internal fun AllergiesStep(answers: OnboardingAnswers, onChange: (OnboardingAnsw
         )
 
         Spacer(modifier = Modifier.height(24.dp))
-        Text(stringResource(R.string.onboarding_excluded_title), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.onboarding_excluded_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
         Spacer(modifier = Modifier.height(8.dp))
         OptionChips(
             options = OnboardingContent.commonExcludedIngredients,
@@ -285,19 +336,38 @@ internal fun TargetsStep(answers: OnboardingAnswers, onChange: (OnboardingAnswer
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        Text(stringResource(R.string.onboarding_macros_title), style = MaterialTheme.typography.titleLarge)
-        Spacer(modifier = Modifier.height(8.dp))
         Text(
-            stringResource(
-                R.string.onboarding_macros_summary,
-                macros.proteinGrams ?: 0,
-                macros.carbsGrams ?: 0,
-                macros.fatGrams ?: 0,
-            ),
+            stringResource(R.string.onboarding_macros_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
         )
+        Spacer(modifier = Modifier.height(8.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.medium,
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
+        ) {
+            Text(
+                text = stringResource(
+                    R.string.onboarding_macros_summary,
+                    macros.proteinGrams ?: 0,
+                    macros.carbsGrams ?: 0,
+                    macros.fatGrams ?: 0,
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(14.dp),
+            )
+        }
 
         Spacer(modifier = Modifier.height(24.dp))
-        Text(stringResource(R.string.onboarding_appetite_title), style = MaterialTheme.typography.titleLarge)
+        Text(
+            stringResource(R.string.onboarding_appetite_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.semantics { heading() },
+        )
         Spacer(modifier = Modifier.height(8.dp))
         OptionChips(
             options = (1..5).map { OnboardingOption(it.toString(), it.toString(), it.toString()) },

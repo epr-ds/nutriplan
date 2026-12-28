@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.component.NutriPlanButton
@@ -84,7 +86,11 @@ fun EditProfileScreen(
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Edit profile", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Edit profile",
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { heading() },
+        )
 
         NutriPlanTextField(
             value = name,
@@ -98,6 +104,7 @@ fun EditProfileScreen(
                 picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             },
             enabled = !state.isSaving,
+            shape = MaterialTheme.shapes.small,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
@@ -106,11 +113,20 @@ fun EditProfileScreen(
         }
 
         state.saveError?.let { message ->
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.semantics { contentDescription = "Error: $message" },
-            )
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .padding(12.dp)
+                        .semantics { contentDescription = "Error: $message" },
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -121,6 +137,7 @@ fun EditProfileScreen(
         ) {
             OutlinedButton(
                 onClick = onBack,
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier.weight(1f),
             ) {
                 Text("Cancel")

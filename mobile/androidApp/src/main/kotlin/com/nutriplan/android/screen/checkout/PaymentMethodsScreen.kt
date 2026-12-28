@@ -22,14 +22,17 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.ShimmerLoadingList
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.paymentMethodsMessageRes
 import com.nutriplan.shared.commerce.AddPaymentMethodError
@@ -124,18 +129,20 @@ fun PaymentMethodsScreenContent(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_meal_plans_back))
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { padding ->
         val loadError = state.loadError
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
-                state.isLoading && state.methods.isEmpty() -> Box(
+                state.isLoading && state.methods.isEmpty() -> ShimmerLoadingList(
+                    description = loadingDescription,
                     modifier = Modifier.fillMaxSize().testTag(PaymentMethodsTestTags.LOADING),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = loadingDescription })
-                }
+                )
                 loadError != null && state.methods.isEmpty() -> ErrorState(
                     message = stringResource(loadError.paymentMethodsMessageRes()),
                     onRetry = onRetry,
@@ -207,6 +214,7 @@ private fun MethodList(
                     Button(
                         onClick = onAdd,
                         enabled = !state.isAdding,
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag(PaymentMethodsTestTags.ADD)
@@ -235,6 +243,9 @@ private fun MethodCard(method: PaymentMethod, onDelete: () -> Unit) {
             .fillMaxWidth()
             .testTag(PaymentMethodsTestTags.METHOD_CARD)
             .semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -242,7 +253,11 @@ private fun MethodCard(method: PaymentMethod, onDelete: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Decorative: the name says what it is.
-            Icon(Icons.Default.CreditCard, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            TonalIconBadge(
+                icon = Icons.Default.CreditCard,
+                size = 44.dp,
+                iconSize = 22.dp,
+            )
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(text = name, style = MaterialTheme.typography.titleMedium)
                 val expiry = method.expMonth?.let { month ->
@@ -271,7 +286,12 @@ private fun SecureNote() {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.testTag(PaymentMethodsTestTags.SECURE_NOTE),
     ) {
-        Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+        Icon(
+            Icons.Default.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(16.dp),
+        )
         Text(
             text = stringResource(R.string.payment_methods_secure_note),
             style = MaterialTheme.typography.bodySmall,
@@ -282,20 +302,26 @@ private fun SecureNote() {
 
 @Composable
 private fun ErrorBanner(@StringRes message: Int, onDismiss: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(PaymentMethodsTestTags.ERROR_BANNER)
-            .semantics { liveRegion = LiveRegionMode.Polite },
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(
-            text = stringResource(message),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.payment_methods_dismiss)) }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                .testTag(PaymentMethodsTestTags.ERROR_BANNER)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            Text(
+                text = stringResource(message),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.payment_methods_dismiss)) }
+        }
     }
 }
 

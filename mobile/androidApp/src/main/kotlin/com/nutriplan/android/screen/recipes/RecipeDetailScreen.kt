@@ -9,17 +9,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -45,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.nutriplan.android.R
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.ShimmerLoadingList
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.dietTypeLabelRes
 import com.nutriplan.android.i18n.messageRes
@@ -147,6 +155,10 @@ fun RecipeDetailScreenContent(
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { paddingValues ->
@@ -162,14 +174,10 @@ fun RecipeDetailScreenContent(
                 modifier = content,
             )
 
-            state.isLoading -> Box(
+            state.isLoading -> ShimmerLoadingList(
+                description = loadingDescription,
                 modifier = content.testTag(RecipeDetailTestTags.LOADING),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.semantics { contentDescription = loadingDescription },
-                )
-            }
+            )
 
             error != null -> ErrorState(
                 message = stringResource(error.messageRes()),
@@ -208,8 +216,10 @@ private fun RecipeContent(
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
                     .fillMaxWidth()
-                    .height(200.dp),
+                    .height(200.dp)
+                    .clip(MaterialTheme.shapes.large),
             )
         }
 
@@ -228,26 +238,46 @@ private fun RecipeContent(
 
             if (recipe.ingredients.isNotEmpty()) {
                 SectionTitle(stringResource(R.string.recipe_detail_ingredients))
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    recipe.ingredients.forEach { ingredient ->
-                        Text(
-                            text = ingredientLine(ingredient),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.testTag(RecipeDetailTestTags.INGREDIENT),
-                        )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        recipe.ingredients.forEach { ingredient ->
+                            Text(
+                                text = ingredientLine(ingredient),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.testTag(RecipeDetailTestTags.INGREDIENT),
+                            )
+                        }
                     }
                 }
             }
 
             if (recipe.instructions.isNotEmpty()) {
                 SectionTitle(stringResource(R.string.recipe_detail_instructions))
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    recipe.instructions.forEachIndexed { index, step ->
-                        Text(
-                            text = stringResource(R.string.recipe_detail_step, index + 1, step),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.testTag(RecipeDetailTestTags.STEP),
-                        )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        recipe.instructions.forEachIndexed { index, step ->
+                            Text(
+                                text = stringResource(R.string.recipe_detail_step, index + 1, step),
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.testTag(RecipeDetailTestTags.STEP),
+                            )
+                        }
                     }
                 }
             }
@@ -259,32 +289,56 @@ private fun RecipeContent(
 
 @Composable
 private fun Overview(recipe: Recipe) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        recipe.description?.takeIf { it.isNotBlank() }?.let {
-            Text(text = it, style = MaterialTheme.typography.bodyLarge)
-        }
-
-        val facts = listOfNotNull(
-            recipe.prepTime?.let { stringResource(R.string.recipe_detail_prep, it) },
-            recipe.cookTime?.let { stringResource(R.string.recipe_detail_cook, it) },
-            recipe.servings?.let { stringResource(R.string.recipe_detail_servings, it) },
-        )
-        if (facts.isNotEmpty()) {
-            Text(
-                text = facts.joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            TonalIconBadge(
+                icon = Icons.Outlined.RestaurantMenu,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                size = 44.dp,
+                iconSize = 22.dp,
             )
-        }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                recipe.description?.takeIf { it.isNotBlank() }?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodyLarge)
+                }
 
-        if (recipe.dietaryTypes.isNotEmpty()) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                recipe.dietaryTypes.forEach { type ->
-                    AssistChip(
-                        onClick = {},
-                        enabled = false,
-                        label = { Text(dietTypeLabelRes(type)?.let { stringResource(it) } ?: type) },
+                val facts = listOfNotNull(
+                    recipe.prepTime?.let { stringResource(R.string.recipe_detail_prep, it) },
+                    recipe.cookTime?.let { stringResource(R.string.recipe_detail_cook, it) },
+                    recipe.servings?.let { stringResource(R.string.recipe_detail_servings, it) },
+                )
+                if (facts.isNotEmpty()) {
+                    Text(
+                        text = facts.joinToString(" · "),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
+                }
+
+                if (recipe.dietaryTypes.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        recipe.dietaryTypes.forEach { type ->
+                            AssistChip(
+                                onClick = {},
+                                enabled = false,
+                                label = { Text(dietTypeLabelRes(type)?.let { stringResource(it) } ?: type) },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -307,13 +361,30 @@ private fun NutritionCard(info: com.nutriplan.shared.data.model.NutritionalInfo)
             .fillMaxWidth()
             .testTag(RecipeDetailTestTags.NUTRITION)
             .semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.recipe_detail_nutrition_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                TonalIconBadge(
+                    icon = Icons.Outlined.Insights,
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary,
+                    size = 36.dp,
+                    iconSize = 18.dp,
+                )
+                Text(
+                    text = stringResource(R.string.recipe_detail_nutrition_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
             lines.forEach { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
         }
     }
@@ -331,6 +402,9 @@ private fun DisclaimerCard(disclaimer: NutritionDisclaimer?) {
         modifier = Modifier
             .fillMaxWidth()
             .testTag(RecipeDetailTestTags.DISCLAIMER),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(

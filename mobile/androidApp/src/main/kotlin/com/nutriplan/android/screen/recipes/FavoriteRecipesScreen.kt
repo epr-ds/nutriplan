@@ -3,32 +3,31 @@
 package com.nutriplan.android.screen.recipes
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.ShimmerLoadingList
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.loadMessageRes
 import com.nutriplan.shared.data.model.Recipe
@@ -112,6 +112,10 @@ fun FavoriteRecipesScreenContent(
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { paddingValues ->
@@ -121,14 +125,10 @@ fun FavoriteRecipesScreenContent(
 
         when {
             // First load, nothing to show yet (also the moment before the load has started).
-            !state.hasLoaded && loadError == null -> Box(
+            !state.hasLoaded && loadError == null -> ShimmerLoadingList(
+                description = loadingDescription,
                 modifier = content.testTag(FavoriteRecipesTestTags.LOADING),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.semantics { contentDescription = loadingDescription },
-                )
-            }
+            )
 
             !state.hasLoaded && loadError != null -> ErrorState(
                 message = stringResource(loadError.loadMessageRes()),
@@ -144,14 +144,21 @@ fun FavoriteRecipesScreenContent(
             ) {
                 if (state.isOffline) {
                     item(key = "offline") {
-                        Text(
-                            text = stringResource(R.string.favorites_offline),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .testTag(FavoriteRecipesTestTags.OFFLINE_NOTE)
-                                .semantics { liveRegion = LiveRegionMode.Polite },
-                        )
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.favorites_offline),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier
+                                    .padding(12.dp)
+                                    .testTag(FavoriteRecipesTestTags.OFFLINE_NOTE)
+                                    .semantics { liveRegion = LiveRegionMode.Polite },
+                            )
+                        }
                     }
                 }
                 state.changeError?.let { error ->

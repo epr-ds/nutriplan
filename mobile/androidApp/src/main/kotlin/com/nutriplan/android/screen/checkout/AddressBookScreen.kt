@@ -17,20 +17,22 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AssistChip
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.ShimmerLoadingList
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.shared.commerce.AddressBookError
 import com.nutriplan.shared.commerce.AddressBookUiState
@@ -156,6 +160,10 @@ fun AddressBookScreenContent(
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { padding ->
@@ -188,12 +196,10 @@ private fun AddressList(
 ) {
     val loadingDescription = stringResource(R.string.cd_address_book_loading)
     when {
-        state.isLoading && state.addresses.isEmpty() -> Box(
+        state.isLoading && state.addresses.isEmpty() -> ShimmerLoadingList(
+            description = loadingDescription,
             modifier = Modifier.fillMaxSize().testTag(AddressBookTestTags.LOADING),
-            contentAlignment = Alignment.Center,
-        ) {
-            CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = loadingDescription })
-        }
+        )
         state.error == AddressBookError.READ_FAILED -> ErrorState(
             message = stringResource(R.string.address_book_error_read),
             onRetry = onRetry,
@@ -227,6 +233,7 @@ private fun AddressList(
                 val addDescription = stringResource(R.string.address_book_add)
                 Button(
                     onClick = onAdd,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag(AddressBookTestTags.ADD)
@@ -250,20 +257,37 @@ private fun AddressCard(saved: SavedAddress, onEdit: () -> Unit, onDelete: () ->
     val address = saved.address
     Card(
         onClick = onEdit,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(AddressBookTestTags.ADDRESS_CARD)
             .semantics { contentDescription = editDescription },
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TonalIconBadge(
+                    icon = Icons.Outlined.LocationOn,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                )
                 Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 if (saved.isDefault) {
-                    AssistChip(
-                        onClick = {},
-                        label = { Text(stringResource(R.string.address_book_default_badge)) },
-                        modifier = Modifier.testTag(AddressBookTestTags.DEFAULT_BADGE),
-                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier
+                            .testTag(AddressBookTestTags.DEFAULT_BADGE)
+                            .semantics(mergeDescendants = true) {},
+                    ) {
+                        Text(
+                            text = stringResource(R.string.address_book_default_badge),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
                 }
             }
             Text(
@@ -299,14 +323,21 @@ private fun AddressCard(saved: SavedAddress, onEdit: () -> Unit, onDelete: () ->
 
 @Composable
 private fun SaveErrorBanner() {
-    Text(
-        text = stringResource(R.string.address_book_error_save),
-        color = MaterialTheme.colorScheme.error,
-        style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier
-            .testTag(AddressBookTestTags.ERROR_BANNER)
-            .semantics { liveRegion = LiveRegionMode.Polite },
-    )
+    Surface(
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = stringResource(R.string.address_book_error_save),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier
+                .padding(12.dp)
+                .testTag(AddressBookTestTags.ERROR_BANNER)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
 }
 
 @Composable
@@ -349,10 +380,12 @@ private fun AddressFormContent(
                 Button(
                     onClick = onSave,
                     enabled = !isSaving,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth().testTag(AddressBookTestTags.SAVE),
                 ) { Text(stringResource(R.string.address_form_save)) }
                 OutlinedButton(
                     onClick = onCancel,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.fillMaxWidth().testTag(AddressBookTestTags.CANCEL),
                 ) { Text(stringResource(R.string.address_form_cancel)) }
             }
@@ -379,6 +412,7 @@ private fun AddressTextField(form: AddressForm, field: AddressField, onFieldChan
             capitalization = if (field == AddressField.ZIP_CODE) KeyboardCapitalization.None else KeyboardCapitalization.Words,
             imeAction = if (field == AddressField.INSTRUCTIONS) ImeAction.Done else ImeAction.Next,
         ),
+        shape = MaterialTheme.shapes.small,
         modifier = Modifier.fillMaxWidth().testTag(AddressBookTestTags.field(field)),
     )
 }
