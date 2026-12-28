@@ -26,9 +26,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,6 +118,7 @@ fun MealPlanFormScreenContent(
     val savingDescription = stringResource(R.string.cd_plan_form_saving)
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -132,6 +135,10 @@ fun MealPlanFormScreenContent(
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { paddingValues ->
@@ -144,14 +151,21 @@ fun MealPlanFormScreenContent(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             state.error?.let { error ->
-                Text(
-                    text = stringResource(error.messageRes()),
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier
-                        .testTag(MealPlanFormTestTags.ERROR_BANNER)
-                        .semantics { liveRegion = LiveRegionMode.Polite },
-                )
+                Surface(
+                    shape = MaterialTheme.shapes.medium,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(error.messageRes()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier
+                            .padding(14.dp)
+                            .testTag(MealPlanFormTestTags.ERROR_BANNER)
+                            .semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
 
             OutlinedTextField(
@@ -165,6 +179,7 @@ fun MealPlanFormScreenContent(
                     capitalization = KeyboardCapitalization.Sentences,
                     imeAction = ImeAction.Next,
                 ),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag(MealPlanFormTestTags.NAME),
@@ -199,6 +214,7 @@ fun MealPlanFormScreenContent(
                     else -> null
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag(MealPlanFormTestTags.CALORIES),
@@ -207,6 +223,7 @@ fun MealPlanFormScreenContent(
             Button(
                 onClick = onSubmit,
                 enabled = !state.isSaving,
+                shape = MaterialTheme.shapes.small,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
@@ -254,6 +271,7 @@ private fun DateField(
             trailingIcon = { Icon(Icons.Default.CalendarMonth, contentDescription = null) },
             isError = error != null,
             supportingText = error.supportingText(),
+            shape = MaterialTheme.shapes.small,
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag(tag),

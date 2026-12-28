@@ -23,10 +23,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,6 +40,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -60,6 +61,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
+import com.nutriplan.android.component.ShimmerLoadingList
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInjectRetained
 import com.nutriplan.android.i18n.checkoutMessageRes
 import com.nutriplan.android.i18n.formatMnx
@@ -208,6 +211,7 @@ fun CheckoutScreenContent(
     val stepCount = CheckoutStep.entries.size
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -225,6 +229,10 @@ fun CheckoutScreenContent(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_meal_plans_back))
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
         bottomBar = { StepActions(state, onBack, onNext, onPlaceOrder) },
@@ -422,7 +430,12 @@ private fun LazyListScope.reviewStep(
     onSaveCardChange: (Boolean) -> Unit,
 ) {
     item(key = "summary") {
-        Card(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SummaryRow(CheckoutStep.PLAN, state.selectedPlan?.name.orEmpty(), onEdit)
                 val fulfillment = state.fulfillmentType?.let { stringResource(fulfillmentLabelRes(it)) }.orEmpty()
@@ -464,16 +477,26 @@ private fun LazyListScope.reviewStep(
                 )
             }
             item(key = "totals") {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    HorizontalDivider()
-                    PriceRow(stringResource(R.string.checkout_subtotal), quote.subtotal)
-                    PriceRow(stringResource(R.string.checkout_delivery_fee), quote.deliveryFee)
-                    PriceRow(
-                        label = stringResource(R.string.checkout_total),
-                        amount = quote.total,
-                        bold = true,
-                        modifier = Modifier.testTag(CheckoutTestTags.QUOTE_TOTAL),
-                    )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        HorizontalDivider()
+                        PriceRow(stringResource(R.string.checkout_subtotal), quote.subtotal)
+                        PriceRow(stringResource(R.string.checkout_delivery_fee), quote.deliveryFee)
+                        PriceRow(
+                            label = stringResource(R.string.checkout_total),
+                            amount = quote.total,
+                            bold = true,
+                            modifier = Modifier.testTag(CheckoutTestTags.QUOTE_TOTAL),
+                        )
+                    }
                 }
             }
             paymentSection(state, onSelectPayment, onSaveCardChange)
@@ -532,20 +555,35 @@ private fun OrderConfirmation(
     onDone: () -> Unit,
 ) {
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Text(text = stringResource(R.string.confirmation_title), modifier = Modifier.semantics { heading() })
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                ),
             )
         },
         bottomBar = {
-            Surface(tonalElevation = 3.dp) {
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+            ) {
                 Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f).testTag(CheckoutTestTags.DONE)) {
+                    OutlinedButton(
+                        onClick = onDone,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.weight(1f).testTag(CheckoutTestTags.DONE),
+                    ) {
                         Text(stringResource(R.string.confirmation_done))
                     }
-                    Button(onClick = onViewOrder, modifier = Modifier.weight(1f).testTag(CheckoutTestTags.VIEW_ORDER)) {
+                    Button(
+                        onClick = onViewOrder,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.weight(1f).testTag(CheckoutTestTags.VIEW_ORDER),
+                    ) {
                         Text(stringResource(R.string.confirmation_view_order))
                     }
                 }
@@ -558,17 +596,41 @@ private fun OrderConfirmation(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "status") {
-                Text(
-                    text = stringResource(
-                        when {
-                            instructions != PaymentInstructions.None -> R.string.confirmation_pay_now
-                            order.status == "pending" -> R.string.confirmation_pending
-                            else -> R.string.confirmation_paid
-                        },
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.large,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     ),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        TonalIconBadge(
+                            icon = Icons.Filled.CheckCircle,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            size = 44.dp,
+                            iconSize = 22.dp,
+                        )
+                        Text(
+                            text = stringResource(
+                                when {
+                                    instructions != PaymentInstructions.None -> R.string.confirmation_pay_now
+                                    order.status == "pending" -> R.string.confirmation_pending
+                                    else -> R.string.confirmation_paid
+                                },
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier
+                                .weight(1f)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
+                }
             }
             if (instructions != PaymentInstructions.None) {
                 item(key = "instructions") { PaymentInstructionsCard(instructions, order.total) }
@@ -587,15 +649,25 @@ private fun OrderConfirmation(
                 )
             }
             item(key = "total") {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    HorizontalDivider()
-                    PriceRow(stringResource(R.string.checkout_delivery_fee), order.deliveryFee)
-                    PriceRow(
-                        label = stringResource(R.string.checkout_total),
-                        amount = order.total,
-                        bold = true,
-                        modifier = Modifier.testTag(CheckoutTestTags.CONFIRMATION_TOTAL),
-                    )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        HorizontalDivider()
+                        PriceRow(stringResource(R.string.checkout_delivery_fee), order.deliveryFee)
+                        PriceRow(
+                            label = stringResource(R.string.checkout_total),
+                            amount = order.total,
+                            bold = true,
+                            modifier = Modifier.testTag(CheckoutTestTags.CONFIRMATION_TOTAL),
+                        )
+                    }
                 }
             }
         }
@@ -606,7 +678,11 @@ private fun OrderConfirmation(
 internal fun PaymentInstructionsCard(instructions: PaymentInstructions, total: Money?) {
     val uriHandler = LocalUriHandler.current
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+        shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth().testTag(CheckoutTestTags.INSTRUCTIONS),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -683,13 +759,20 @@ private fun paymentDescriptionRes(type: String): Int = when (type) {
 
 @Composable
 private fun StepActions(state: CheckoutUiState, onBack: () -> Unit, onNext: () -> Unit, onPlaceOrder: () -> Unit) {
-    Surface(tonalElevation = 3.dp) {
+    Surface(
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 3.dp,
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (state.step != CheckoutStep.PLAN) {
-                OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f).testTag(CheckoutTestTags.BACK)) {
+                OutlinedButton(
+                    onClick = onBack,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.weight(1f).testTag(CheckoutTestTags.BACK),
+                ) {
                     Text(stringResource(R.string.checkout_back))
                 }
             }
@@ -697,10 +780,15 @@ private fun StepActions(state: CheckoutUiState, onBack: () -> Unit, onNext: () -
                 Button(
                     onClick = onPlaceOrder,
                     enabled = state.quote != null && !state.isPlacing,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier.weight(1f).testTag(CheckoutTestTags.PLACE_ORDER),
                 ) { Text(stringResource(R.string.checkout_place_order)) }
             } else {
-                Button(onClick = onNext, modifier = Modifier.weight(1f).testTag(CheckoutTestTags.NEXT)) {
+                Button(
+                    onClick = onNext,
+                    shape = MaterialTheme.shapes.small,
+                    modifier = Modifier.weight(1f).testTag(CheckoutTestTags.NEXT),
+                ) {
                     Text(stringResource(R.string.checkout_next))
                 }
             }
@@ -715,9 +803,23 @@ private fun Option(title: String, subtitle: String?, selected: Boolean, onClick:
             .fillMaxWidth()
             .testTag(CheckoutTestTags.OPTION)
             .selectable(selected = selected, onClick = onClick, role = Role.RadioButton),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.surface
+            },
+            contentColor = if (selected) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onSurface
+            },
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 0.dp else 1.dp),
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -726,7 +828,7 @@ private fun Option(title: String, subtitle: String?, selected: Boolean, onClick:
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(text = title, style = MaterialTheme.typography.titleMedium)
                 subtitle?.takeIf(String::isNotBlank)?.let {
-                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text(text = it, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -764,12 +866,12 @@ internal fun PriceRow(label: String, amount: Money?, modifier: Modifier = Modifi
 @Composable
 private fun Loading() {
     val description = stringResource(R.string.cd_checkout_loading)
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(24.dp).testTag(CheckoutTestTags.LOADING),
-        contentAlignment = Alignment.Center,
-    ) {
-        CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = description })
-    }
+    ShimmerLoadingList(
+        description = description,
+        modifier = Modifier.fillMaxWidth().testTag(CheckoutTestTags.LOADING),
+        count = 2,
+        contentPadding = PaddingValues(0.dp),
+    )
 }
 
 @Composable

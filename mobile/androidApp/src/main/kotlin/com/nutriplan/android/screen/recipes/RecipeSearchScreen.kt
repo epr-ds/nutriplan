@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -32,8 +33,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
+import com.nutriplan.android.component.ShimmerLoadingList
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.dietTypeLabelRes
 import com.nutriplan.android.i18n.messageRes
@@ -197,6 +201,10 @@ fun RecipeSearchScreenContent(
                         }
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { paddingValues ->
@@ -227,30 +235,34 @@ fun RecipeSearchScreenContent(
             val error = state.error
             if (error != null) {
                 item(key = "error") {
-                    Text(
-                        text = stringResource(error.messageRes()),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .testTag(RecipeSearchTestTags.ERROR_BANNER)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    ) {
+                        Text(
+                            text = stringResource(error.messageRes()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp)
+                                .testTag(RecipeSearchTestTags.ERROR_BANNER)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
                 }
             }
 
             if (state.isLoading) {
                 item(key = "loading") {
-                    Box(
+                    ShimmerLoadingList(
+                        description = loadingDescription,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(24.dp)
                             .testTag(RecipeSearchTestTags.LOADING),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.semantics { contentDescription = loadingDescription },
-                        )
-                    }
+                        count = 3,
+                        contentPadding = PaddingValues(0.dp),
+                    )
                 }
             } else {
                 if (state.isEmptyResult) {
@@ -290,6 +302,7 @@ fun RecipeSearchScreenContent(
                     item(key = "more") {
                         OutlinedButton(
                             onClick = onLoadMore,
+                            shape = MaterialTheme.shapes.small,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
@@ -314,82 +327,97 @@ private fun Filters(
     onSearch: () -> Unit,
     onClearFilters: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(
-            value = state.ingredients,
-            onValueChange = onIngredientsChange,
-            label = { Text(stringResource(R.string.recipes_filter_ingredients_label)) },
-            supportingText = { Text(stringResource(R.string.recipes_filter_ingredients_hint)) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(RecipeSearchTestTags.INGREDIENTS),
-        )
-
-        Text(
-            text = stringResource(R.string.recipes_filter_diet_label),
-            style = MaterialTheme.typography.labelLarge,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth(),
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            DietChip(
-                label = stringResource(R.string.recipes_filter_diet_any),
-                selected = state.dietType == null,
-                onClick = { onDietTypeChange(null) },
+            OutlinedTextField(
+                value = state.ingredients,
+                onValueChange = onIngredientsChange,
+                label = { Text(stringResource(R.string.recipes_filter_ingredients_label)) },
+                supportingText = { Text(stringResource(R.string.recipes_filter_ingredients_hint)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(RecipeSearchTestTags.INGREDIENTS),
             )
-            RecipeSearchViewModel.DIET_TYPES.forEach { type ->
+
+            Text(
+                text = stringResource(R.string.recipes_filter_diet_label),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 DietChip(
-                    label = dietTypeLabelRes(type)?.let { stringResource(it) } ?: type,
-                    selected = state.dietType == type,
-                    onClick = { onDietTypeChange(type) },
+                    label = stringResource(R.string.recipes_filter_diet_any),
+                    selected = state.dietType == null,
+                    onClick = { onDietTypeChange(null) },
+                )
+                RecipeSearchViewModel.DIET_TYPES.forEach { type ->
+                    DietChip(
+                        label = dietTypeLabelRes(type)?.let { stringResource(it) } ?: type,
+                        selected = state.dietType == type,
+                        onClick = { onDietTypeChange(type) },
+                    )
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = state.maxCalories,
+                    onValueChange = onMaxCaloriesChange,
+                    label = { Text(stringResource(R.string.recipes_filter_max_calories_label)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(RecipeSearchTestTags.MAX_CALORIES),
+                )
+                OutlinedTextField(
+                    value = state.minProtein,
+                    onValueChange = onMinProteinChange,
+                    label = { Text(stringResource(R.string.recipes_filter_min_protein_label)) },
+                    singleLine = true,
+                    shape = MaterialTheme.shapes.small,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Search),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(RecipeSearchTestTags.MIN_PROTEIN),
                 )
             }
-        }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(
-                value = state.maxCalories,
-                onValueChange = onMaxCaloriesChange,
-                label = { Text(stringResource(R.string.recipes_filter_max_calories_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag(RecipeSearchTestTags.MAX_CALORIES),
-            )
-            OutlinedTextField(
-                value = state.minProtein,
-                onValueChange = onMinProteinChange,
-                label = { Text(stringResource(R.string.recipes_filter_min_protein_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Search),
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag(RecipeSearchTestTags.MIN_PROTEIN),
-            )
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-            Button(
-                onClick = onSearch,
-                enabled = !state.isLoading,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 48.dp)
-                    .testTag(RecipeSearchTestTags.SEARCH),
-            ) {
-                Text(stringResource(R.string.recipes_search))
-            }
-            if (state.hasFilters) {
-                OutlinedButton(
-                    onClick = onClearFilters,
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = onSearch,
+                    enabled = !state.isLoading,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier
+                        .weight(1f)
                         .heightIn(min = 48.dp)
-                        .testTag(RecipeSearchTestTags.CLEAR),
+                        .testTag(RecipeSearchTestTags.SEARCH),
                 ) {
-                    Text(stringResource(R.string.recipes_clear_filters))
+                    Text(stringResource(R.string.recipes_search))
+                }
+                if (state.hasFilters) {
+                    OutlinedButton(
+                        onClick = onClearFilters,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag(RecipeSearchTestTags.CLEAR),
+                    ) {
+                        Text(stringResource(R.string.recipes_clear_filters))
+                    }
                 }
             }
         }
@@ -413,6 +441,9 @@ private fun DietChip(label: String, selected: Boolean, onClick: () -> Unit) {
 internal fun RecipeCard(recipe: Recipe, onClick: () -> Unit, favorite: FavoriteAction? = null) {
     Card(
         onClick = onClick,
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(RecipeSearchTestTags.RECIPE_CARD)

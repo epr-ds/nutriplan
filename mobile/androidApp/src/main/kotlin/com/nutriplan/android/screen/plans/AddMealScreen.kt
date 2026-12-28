@@ -6,7 +6,6 @@
 package com.nutriplan.android.screen.plans
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -20,8 +19,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -30,8 +31,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.nutriplan.android.R
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.ShimmerLoadingList
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.mealTypeLabelRes
 import com.nutriplan.android.i18n.messageRes
@@ -134,6 +139,7 @@ fun AddMealScreenContent(
     val savingDescription = stringResource(R.string.cd_add_meal_saving)
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -150,6 +156,10 @@ fun AddMealScreenContent(
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { paddingValues ->
@@ -167,16 +177,23 @@ fun AddMealScreenContent(
                 RecipeHeader(name = recipe.name, imageUrl = recipe.imageUrl, calories = recipe.nutritionalInfo?.calories)
 
                 state.error?.let { error ->
-                    Text(
-                        text = stringResource(
-                            if (state.dayNotSet) R.string.error_add_meal_day_not_set else error.messageRes(),
-                        ),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .testTag(AddMealTestTags.ERROR_BANNER)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (state.dayNotSet) R.string.error_add_meal_day_not_set else error.messageRes(),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .padding(14.dp)
+                                .testTag(AddMealTestTags.ERROR_BANNER)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
                 }
 
                 MealTypeChoice(state = state, onMealTypeChange = onMealTypeChange)
@@ -189,6 +206,7 @@ fun AddMealScreenContent(
                     singleLine = true,
                     isError = state.servingsError != null,
                     supportingText = state.servingsError?.let { error -> { Text(stringResource(error.messageRes())) } },
+                    shape = MaterialTheme.shapes.small,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -207,6 +225,7 @@ fun AddMealScreenContent(
                 Button(
                     onClick = onSubmit,
                     enabled = !state.isSaving,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
@@ -227,6 +246,7 @@ fun AddMealScreenContent(
                 if (state.dayNotSet) {
                     OutlinedButton(
                         onClick = onSkipDay,
+                        shape = MaterialTheme.shapes.small,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
@@ -237,14 +257,11 @@ fun AddMealScreenContent(
                 }
             }
 
-            state.isLoading -> Box(
+            state.isLoading -> ShimmerLoadingList(
+                description = loadingDescription,
                 modifier = content.testTag(AddMealTestTags.LOADING),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.semantics { contentDescription = loadingDescription },
-                )
-            }
+                count = 2,
+            )
 
             loadError != null -> ErrorState(
                 message = stringResource(loadError.messageRes()),
@@ -266,9 +283,12 @@ private fun RecipeHeader(name: String, imageUrl: String?, calories: Int?) {
             .fillMaxWidth()
             .testTag(AddMealTestTags.RECIPE)
             .semantics(mergeDescendants = true) {},
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -282,8 +302,14 @@ private fun RecipeHeader(name: String, imageUrl: String?, calories: Int?) {
                         .size(56.dp)
                         .clip(MaterialTheme.shapes.medium),
                 )
+            } else {
+                TonalIconBadge(
+                    icon = Icons.Outlined.RestaurantMenu,
+                    size = 44.dp,
+                    iconSize = 22.dp,
+                )
             }
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(text = name, style = MaterialTheme.typography.titleMedium)
                 calories?.let {
                     Text(

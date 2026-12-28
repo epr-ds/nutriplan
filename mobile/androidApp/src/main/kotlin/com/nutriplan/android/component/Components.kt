@@ -5,6 +5,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +19,8 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,13 +30,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -41,6 +48,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
+import com.valentinilk.shimmer.shimmer
 
 /**
  * Primary button component for the app.
@@ -280,6 +288,88 @@ fun ErrorState(
             modifier = Modifier.semantics { contentDescription = "$actionLabel — tap to retry" },
         ) {
             Text(actionLabel)
+        }
+    }
+}
+
+/**
+ * A single shimmering placeholder shape, used to compose loading skeletons.
+ */
+@Composable
+fun ShimmerBone(
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.small,
+) {
+    Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant, shape))
+}
+
+/**
+ * A card-shaped shimmer placeholder with an optional thumbnail and one or more text lines.
+ */
+@Composable
+fun ShimmerPlaceholderCard(
+    modifier: Modifier = Modifier,
+    showLeading: Boolean = true,
+    lines: Int = 2,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (showLeading) {
+                ShimmerBone(
+                    modifier = Modifier.size(48.dp),
+                    shape = MaterialTheme.shapes.medium,
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                repeat(lines) { index ->
+                    ShimmerBone(
+                        modifier = Modifier
+                            .fillMaxWidth(if (index == 0) 0.65f else 0.4f)
+                            .height(if (index == 0) 16.dp else 12.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A shimmering list of placeholder cards that announces itself as an indeterminate progress
+ * indicator with [description] for screen readers.
+ */
+@Composable
+fun ShimmerLoadingList(
+    description: String,
+    modifier: Modifier = Modifier,
+    count: Int = 4,
+    showLeading: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(16.dp),
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = description
+                progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+            }
+            .padding(contentPadding)
+            .shimmer(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        repeat(count) {
+            ShimmerPlaceholderCard(showLeading = showLeading)
         }
     }
 }

@@ -18,7 +18,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -29,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,6 +51,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.ErrorState
+import com.nutriplan.android.component.ShimmerLoadingList
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInject
 import com.nutriplan.android.i18n.cancelOrderMessageRes
 import com.nutriplan.android.i18n.orderDetailMessageRes
@@ -121,6 +128,7 @@ fun OrderDetailScreenContent(
 ) {
     val loadingDescription = stringResource(R.string.cd_order_detail_loading)
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -131,6 +139,10 @@ fun OrderDetailScreenContent(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_meal_plans_back))
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { padding ->
@@ -144,12 +156,10 @@ fun OrderDetailScreenContent(
                     actionLabel = stringResource(R.string.orders_retry),
                     modifier = Modifier.testTag(OrderDetailTestTags.LOAD_ERROR),
                 )
-                order == null -> Box(
+                order == null -> ShimmerLoadingList(
+                    description = loadingDescription,
                     modifier = Modifier.fillMaxSize().testTag(OrderDetailTestTags.LOADING),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.semantics { contentDescription = loadingDescription })
-                }
+                )
                 else -> OrderDetail(state, order, onRequestCancel, onDismissCancelError)
             }
         }
@@ -186,14 +196,34 @@ private fun OrderDetail(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "header") {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val placed = order.createdAt?.let { stringResource(R.string.orders_placed_on, formatPlanDay(it)) }
-                Text(
-                    text = placed ?: stringResource(R.string.orders_order),
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                StatusChip(order.status)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TonalIconBadge(
+                        icon = Icons.Outlined.ShoppingBag,
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        size = 44.dp,
+                        iconSize = 22.dp,
+                    )
+                    val placed = order.createdAt?.let { stringResource(R.string.orders_placed_on, formatPlanDay(it)) }
+                    Text(
+                        text = placed ?: stringResource(R.string.orders_order),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    StatusChip(order.status)
+                }
             }
         }
         state.refreshError?.let {
@@ -244,16 +274,26 @@ private fun OrderDetail(
             )
         }
         item(key = "totals") {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                HorizontalDivider()
-                PriceRow(stringResource(R.string.checkout_subtotal), order.subtotal)
-                PriceRow(stringResource(R.string.checkout_delivery_fee), order.deliveryFee)
-                PriceRow(
-                    label = stringResource(R.string.checkout_total),
-                    amount = order.total,
-                    bold = true,
-                    modifier = Modifier.testTag(OrderDetailTestTags.TOTAL),
-                )
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.medium,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    HorizontalDivider()
+                    PriceRow(stringResource(R.string.checkout_subtotal), order.subtotal)
+                    PriceRow(stringResource(R.string.checkout_delivery_fee), order.deliveryFee)
+                    PriceRow(
+                        label = stringResource(R.string.checkout_total),
+                        amount = order.total,
+                        bold = true,
+                        modifier = Modifier.testTag(OrderDetailTestTags.TOTAL),
+                    )
+                }
             }
         }
 
@@ -264,6 +304,8 @@ private fun OrderDetail(
             item(key = "cancel") {
                 OutlinedButton(
                     onClick = onRequestCancel,
+                    shape = MaterialTheme.shapes.small,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                     modifier = Modifier.fillMaxWidth().testTag(OrderDetailTestTags.CANCEL),
                 ) { Text(stringResource(R.string.order_detail_cancel)) }
             }
@@ -311,23 +353,31 @@ private fun TimelineRow(step: TimelineStep) {
     )
     val reachedAt = step.reachedAt?.let(::formatOrderTime)
     val description = listOfNotNull(stringResource(R.string.order_timeline_step, label, stateLabel), reachedAt).joinToString(", ")
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag(OrderDetailTestTags.TIMELINE_STEP)
-            .semantics(mergeDescendants = true) { contentDescription = description },
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Box(modifier = Modifier.size(12.dp).background(dot, CircleShape))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                color = text,
-                style = if (step.state == TimelineStepState.CURRENT) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
-            )
-            reachedAt?.let {
-                Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(OrderDetailTestTags.TIMELINE_STEP)
+                .semantics(mergeDescendants = true) { contentDescription = description }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            Box(modifier = Modifier.size(12.dp).background(dot, CircleShape))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    color = text,
+                    style = if (step.state == TimelineStepState.CURRENT) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+                )
+                reachedAt?.let {
+                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
             }
         }
     }
@@ -335,9 +385,23 @@ private fun TimelineRow(step: TimelineStep) {
 
 @Composable
 private fun Delivery(order: Order) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        DeliveryContent(order)
+    }
+}
+
+@Composable
+private fun DeliveryContent(order: Order) {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.testTag(OrderDetailTestTags.ADDRESS),
+        modifier = Modifier
+            .padding(16.dp)
+            .testTag(OrderDetailTestTags.ADDRESS),
     ) {
         val kind = order.fulfillmentType?.let { stringResource(fulfillmentLabelRes(it)) }
         val store = order.provider?.let { it.name ?: it.id }?.let { stringResource(R.string.order_detail_store, it) }
