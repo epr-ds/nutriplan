@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,6 +21,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,13 +34,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -52,6 +58,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
 import com.nutriplan.android.component.EmptyState
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInjectRetained
 import com.nutriplan.android.i18n.mealTypeLabelRes
 import com.nutriplan.android.i18n.recommendationsMessageRes
@@ -154,6 +161,7 @@ fun AiRecommendationsScreenContent(
     val result = state.result
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -170,6 +178,10 @@ fun AiRecommendationsScreenContent(
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { paddingValues ->
@@ -192,14 +204,22 @@ fun AiRecommendationsScreenContent(
 
             if (mealAdded) {
                 item(key = "added") {
-                    Text(
-                        text = stringResource(R.string.ai_recommendations_added),
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier
-                            .testTag(AiRecommendationsTestTags.ADDED_NOTICE)
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ai_recommendations_added),
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier
+                                .padding(14.dp)
+                                .testTag(AiRecommendationsTestTags.ADDED_NOTICE)
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
                 }
             }
 
@@ -281,52 +301,65 @@ private fun RequestForm(
     onIngredientsChange: (String) -> Unit,
     onRecommend: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = stringResource(R.string.ai_recommendations_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = stringResource(R.string.ai_recommendations_meal_type_label),
-            style = MaterialTheme.typography.labelLarge,
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.fillMaxWidth(),
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MealTypeChip(
-                label = stringResource(R.string.ai_recommendations_meal_type_any),
-                selected = state.mealType == null,
-                onClick = { onMealTypeChange(null) },
+            Text(
+                text = stringResource(R.string.ai_recommendations_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            AiRecommendationsViewModel.MEAL_TYPES.forEach { type ->
+            Text(
+                text = stringResource(R.string.ai_recommendations_meal_type_label),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 MealTypeChip(
-                    label = mealTypeLabelRes(type)?.let { stringResource(it) } ?: type,
-                    selected = state.mealType == type,
-                    onClick = { onMealTypeChange(type) },
+                    label = stringResource(R.string.ai_recommendations_meal_type_any),
+                    selected = state.mealType == null,
+                    onClick = { onMealTypeChange(null) },
                 )
+                AiRecommendationsViewModel.MEAL_TYPES.forEach { type ->
+                    MealTypeChip(
+                        label = mealTypeLabelRes(type)?.let { stringResource(it) } ?: type,
+                        selected = state.mealType == type,
+                        onClick = { onMealTypeChange(type) },
+                    )
+                }
             }
-        }
-        OutlinedTextField(
-            value = state.ingredients,
-            onValueChange = onIngredientsChange,
-            label = { Text(stringResource(R.string.ai_recommendations_ingredients_label)) },
-            supportingText = { Text(stringResource(R.string.ai_recommendations_ingredients_hint)) },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { if (!state.isLoading) onRecommend() }),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(AiRecommendationsTestTags.INGREDIENTS),
-        )
-        Button(
-            onClick = onRecommend,
-            enabled = !state.isLoading,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(AiRecommendationsTestTags.SUBMIT),
-        ) {
-            Text(stringResource(R.string.ai_recommendations_submit))
+            OutlinedTextField(
+                value = state.ingredients,
+                onValueChange = onIngredientsChange,
+                label = { Text(stringResource(R.string.ai_recommendations_ingredients_label)) },
+                supportingText = { Text(stringResource(R.string.ai_recommendations_ingredients_hint)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { if (!state.isLoading) onRecommend() }),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(AiRecommendationsTestTags.INGREDIENTS),
+            )
+            Button(
+                onClick = onRecommend,
+                enabled = !state.isLoading,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag(AiRecommendationsTestTags.SUBMIT),
+            ) {
+                Text(stringResource(R.string.ai_recommendations_submit))
+            }
         }
     }
 }
@@ -346,6 +379,9 @@ private fun MealTypeChip(label: String, selected: Boolean, onClick: () -> Unit) 
 @Composable
 private fun ReasoningCard(reasoning: String) {
     Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(AiRecommendationsTestTags.REASONING)
@@ -354,11 +390,21 @@ private fun ReasoningCard(reasoning: String) {
                 contentDescription = reasoning
             },
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.ai_recommendations_reasoning_title),
-                style = MaterialTheme.typography.titleSmall,
-            )
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TonalIconBadge(
+                    icon = Icons.Outlined.Insights,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                )
+                Text(
+                    text = stringResource(R.string.ai_recommendations_reasoning_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
             Text(text = reasoning, style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -370,6 +416,7 @@ private fun CuratedFallbackNote() {
     val fallbackBody = stringResource(R.string.ai_recommendations_curated_fallback_body)
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier
             .fillMaxWidth()
             .testTag(AiRecommendationsTestTags.CURATED_FALLBACK_NOTE)
@@ -379,7 +426,7 @@ private fun CuratedFallbackNote() {
             },
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // Decorative: the label next to it says the same.
@@ -388,7 +435,10 @@ private fun CuratedFallbackNote() {
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
             )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
                     text = stringResource(R.string.ai_recommendations_curated_fallback_title),
                     style = MaterialTheme.typography.labelLarge,
@@ -413,16 +463,29 @@ internal fun AlignmentCard(alignment: NutritionalAlignment, testTag: String = Ai
     val detailsText = alignment.details?.takeIf { it.isNotBlank() }.orEmpty()
     val alignmentDescription = scoreText.ifBlank { detailsText }.ifBlank { "" }
     Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(testTag)
             .semantics(mergeDescendants = true) { contentDescription = alignmentDescription },
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.ai_recommendations_alignment_title),
-                style = MaterialTheme.typography.titleSmall,
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TonalIconBadge(
+                    icon = Icons.Outlined.RestaurantMenu,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                )
+                Text(
+                    text = stringResource(R.string.ai_recommendations_alignment_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
             if (score != null) {
                 Text(
                     text = stringResource(R.string.ai_recommendations_alignment_score, score),
@@ -448,6 +511,7 @@ internal fun AlignmentCard(alignment: NutritionalAlignment, testTag: String = Ai
 internal fun AiDisclaimer(text: String, testTag: String = AiRecommendationsTestTags.DISCLAIMER) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier
             .fillMaxWidth()
             .testTag(testTag)
@@ -459,7 +523,7 @@ internal fun AiDisclaimer(text: String, testTag: String = AiRecommendationsTestT
             text = text,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
         )
     }
 }
@@ -469,8 +533,10 @@ private fun AddToPlanButton(recipe: Recipe, onClick: () -> Unit) {
     val description = stringResource(R.string.cd_ai_recommendations_add_to_plan, recipe.name)
     OutlinedButton(
         onClick = onClick,
+        shape = MaterialTheme.shapes.small,
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .testTag(AiRecommendationsTestTags.ADD_TO_PLAN)
             // Says which recipe: every recommendation has the same button.
             .semantics { contentDescription = description },

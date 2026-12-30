@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.RestaurantMenu
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -27,6 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -43,6 +46,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.android.di.koinInjectRetained
 import com.nutriplan.android.i18n.analyzeMessageRes
 import com.nutriplan.android.screen.recipes.formatQuantity
@@ -109,6 +113,7 @@ fun AnalyzeMealScreenContent(
     val result = state.result
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -125,6 +130,10 @@ fun AnalyzeMealScreenContent(
                         )
                     }
                 },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
             )
         },
     ) { paddingValues ->
@@ -200,47 +209,60 @@ private fun DescriptionForm(
     onAnalyze: () -> Unit,
 ) {
     val missing = stringResource(R.string.error_analyze_meal_description_missing)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = stringResource(R.string.analyze_meal_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        OutlinedTextField(
-            value = state.description,
-            onValueChange = onDescriptionChange,
-            label = { Text(stringResource(R.string.analyze_meal_description_label)) },
-            placeholder = { Text(stringResource(R.string.analyze_meal_description_hint)) },
-            isError = state.descriptionMissing,
-            supportingText = {
-                Text(
-                    if (state.descriptionMissing) {
-                        missing
-                    } else {
-                        stringResource(
-                            R.string.analyze_meal_description_count,
-                            state.description.length,
-                            AnalyzeMealViewModel.MAX_DESCRIPTION_LENGTH,
-                        )
-                    },
-                )
-            },
-            minLines = 3,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { if (!state.isAnalyzing) onAnalyze() }),
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(AnalyzeMealTestTags.DESCRIPTION)
-                .semantics { if (state.descriptionMissing) error(missing) },
-        )
-        Button(
-            onClick = onAnalyze,
-            enabled = !state.isAnalyzing,
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(AnalyzeMealTestTags.SUBMIT),
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.analyze_meal_submit))
+            Text(
+                text = stringResource(R.string.analyze_meal_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedTextField(
+                value = state.description,
+                onValueChange = onDescriptionChange,
+                label = { Text(stringResource(R.string.analyze_meal_description_label)) },
+                placeholder = { Text(stringResource(R.string.analyze_meal_description_hint)) },
+                isError = state.descriptionMissing,
+                supportingText = {
+                    Text(
+                        if (state.descriptionMissing) {
+                            missing
+                        } else {
+                            stringResource(
+                                R.string.analyze_meal_description_count,
+                                state.description.length,
+                                AnalyzeMealViewModel.MAX_DESCRIPTION_LENGTH,
+                            )
+                        },
+                    )
+                },
+                minLines = 3,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (!state.isAnalyzing) onAnalyze() }),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(AnalyzeMealTestTags.DESCRIPTION)
+                    .semantics { if (state.descriptionMissing) error(missing) },
+            )
+            Button(
+                onClick = onAnalyze,
+                enabled = !state.isAnalyzing,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag(AnalyzeMealTestTags.SUBMIT),
+            ) {
+                Text(stringResource(R.string.analyze_meal_submit))
+            }
         }
     }
 }
@@ -248,16 +270,29 @@ private fun DescriptionForm(
 @Composable
 private fun NutritionCard(info: NutritionalInfo?, description: String?) {
     Card(
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(AnalyzeMealTestTags.NUTRITION)
             .semantics(mergeDescendants = true) {},
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = stringResource(R.string.analyze_meal_nutrition_title),
-                style = MaterialTheme.typography.titleSmall,
-            )
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TonalIconBadge(
+                    icon = Icons.Outlined.RestaurantMenu,
+                    size = 40.dp,
+                    iconSize = 20.dp,
+                )
+                Text(
+                    text = stringResource(R.string.analyze_meal_nutrition_title),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
             if (description != null) {
                 Text(
                     text = description,
@@ -301,13 +336,14 @@ private fun roundToTenth(value: Double): Double = kotlin.math.round(value * 10) 
 private fun WarningRow(warning: String) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        shape = MaterialTheme.shapes.medium,
         modifier = Modifier
             .fillMaxWidth()
             .testTag(AnalyzeMealTestTags.WARNING)
             .semantics(mergeDescendants = true) {},
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
