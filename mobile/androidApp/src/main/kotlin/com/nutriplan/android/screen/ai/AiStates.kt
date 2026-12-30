@@ -1,15 +1,18 @@
 package com.nutriplan.android.screen.ai
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +36,8 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.nutriplan.android.R
+import com.nutriplan.android.component.ShimmerBone
+import com.nutriplan.android.component.TonalIconBadge
 import com.nutriplan.shared.ai.AiLoadingStage
 import com.valentinilk.shimmer.shimmer
 import kotlinx.coroutines.delay
@@ -109,9 +114,10 @@ fun AiLoadingSkeleton(
 /** A grey card shaped like a recipe or result card: a picture square and two lines of text. */
 @Composable
 private fun SkeletonCard(modifier: Modifier) {
-    val shade = MaterialTheme.colorScheme.surfaceVariant
     Card(
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(AiStateTestTags.SKELETON)
@@ -120,13 +126,23 @@ private fun SkeletonCard(modifier: Modifier) {
             .then(modifier),
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(Modifier.size(72.dp).background(shade, MaterialTheme.shapes.medium))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                Box(Modifier.fillMaxWidth(0.7f).height(16.dp).background(shade, MaterialTheme.shapes.small))
-                Box(Modifier.fillMaxWidth(0.45f).height(12.dp).background(shade, MaterialTheme.shapes.small))
+            ShimmerBone(
+                modifier = Modifier.size(56.dp),
+                shape = MaterialTheme.shapes.medium,
+            )
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.padding(top = 8.dp),
+            ) {
+                ShimmerBone(
+                    modifier = Modifier.fillMaxWidth(0.7f).height(16.dp),
+                )
+                ShimmerBone(
+                    modifier = Modifier.fillMaxWidth(0.45f).height(12.dp),
+                )
             }
         }
     }
@@ -149,23 +165,43 @@ fun AiErrorCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = message,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-                modifier = Modifier
-                    .testTag(messageTestTag)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TonalIconBadge(
+                    icon = Icons.Outlined.ErrorOutline,
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                    size = 36.dp,
+                    iconSize = 20.dp,
+                )
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag(messageTestTag)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
             val retryLabel = stringResource(R.string.ai_retry)
             Button(
                 onClick = onRetry,
                 enabled = retryEnabled,
+                shape = MaterialTheme.shapes.small,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError,
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = 48.dp)
                     .testTag(AiStateTestTags.RETRY)
                     .semantics(mergeDescendants = true) { contentDescription = retryLabel },
             ) {
@@ -174,8 +210,10 @@ fun AiErrorCard(
             if (fallbackLabel != null && onFallback != null) {
                 OutlinedButton(
                     onClick = onFallback,
+                    shape = MaterialTheme.shapes.small,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 48.dp)
                         .testTag(AiStateTestTags.FALLBACK)
                         .semantics(mergeDescendants = true) { contentDescription = fallbackLabel },
                 ) {
